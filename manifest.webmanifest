@@ -1,0 +1,12 @@
+{
+  "name": "عالم رامي — My World",
+  "short_name": "عالم رامي",
+  "description": "منظم المدارس والمحاضرات والمهام والمدفوعات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7f4ed",
+  "theme_color": "#225f95",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
