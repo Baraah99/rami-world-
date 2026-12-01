@@ -412,4 +412,17 @@ a.media-thumb { position: relative; display: grid; place-items: center; height: 
 @media (max-width: 820px) { #sync-status { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 #sync-status.quiet { animation: sync-fade .6s 3s forwards; }
 @keyframes sync-fade { to { opacity: 0; visibility: hidden; } }
+.calendar-picker { display: flex; gap: 8px; }
+.calendar-picker select { width: auto; font-weight: 800; cursor: pointer; }
+.media-thumb { width: 100%; padding: 0; cursor: pointer; }
+.viewer { position: fixed; z-index: 50; inset: 0; display: flex; flex-direction: column; background: rgba(8, 16, 22, .96); color: #fff; }
+.viewer-bar { display: flex; align-items: center; gap: 9px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+.viewer-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 800; font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-bar a[hidden] { display: none; }
+.viewer-body { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 10px; }
+.viewer-body img, .viewer-body video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer-body iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.viewer-note { max-width: 340px; text-align: center; font-weight: 700; }
 .login { display: grid; gap: 10px; width: min(320px, 100%); }
+.boot img.boot-logo { width: min(320px, 78vw, 46dvh); height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,.18)); }
+img.hero-art { object-fit: contain; }

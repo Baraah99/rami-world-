@@ -12,6 +12,7 @@
   const copy = {
     ar: {
       loading: 'جارٍ تحميل بياناتك من Google Drive…', loadFailed: 'تعذر تحميل البيانات من Google Drive.', retry: 'إعادة المحاولة', saving: 'جارٍ الحفظ…', allSaved: 'محفوظ في Drive ✓', saveFailed: 'لم يتم الحفظ بعد. تحقق من الإنترنت — ستُعاد المحاولة.', uploading: 'جارٍ الرفع', fileTooBig: 'الملف أكبر من 500 MB. ارفعه مباشرة إلى Drive.', emptyFile: 'الملف فارغ.', openDrive: 'فتح مجلد التطبيق في Drive', reload: 'تحديث من Drive', lastSaved: 'آخر حفظ', importing: 'جارٍ الاستيراد…',
+      download: 'تنزيل', opening: 'جارٍ فتح الملف…', noPreview: 'لا يمكن عرض هذا النوع هنا. اضغط «تنزيل» لفتحه.', openFailed: 'تعذر فتح الملف. تحقق من الإنترنت وحاول مرة أخرى.',
       password: 'كلمة المرور', enter: 'دخول', logout: 'خروج', badPassword: 'كلمة المرور غير صحيحة.', noPassword: 'أضف APP_PASSWORD (12 حرفًا على الأقل) في Apps Script.', oldCopy: 'بيانات قديمة على هذا الجهاز', moveOld: 'نقلها إلى Drive', moveOldQuestion: 'وجدنا بيانات قديمة على هذا الجهاز. هل تريد نقلها إلى Google Drive؟', replaceQuestion: 'سيتم استبدال بيانات التطبيق في Drive بالبيانات القديمة. متابعة؟', deleteOldQuestion: 'حذف النسخة القديمة من هذا الجهاز نهائيًا؟ تأكد أولًا أن كل شيء موجود في Drive.',
       app: 'عالم رامي', appSub: 'My World', private: 'بياناتك وملفاتك محفوظة في Google Drive الخاص بك.',
       home: 'الرئيسية', daily: 'يومي', calendar: 'التقويم', schools: 'المدارس والمؤسسات', events: 'المحاضرات والفعاليات',
@@ -47,6 +48,7 @@
     },
     en: {
       loading: 'Loading your data from Google Drive…', loadFailed: 'Your data could not be loaded from Google Drive.', retry: 'Try again', saving: 'Saving…', allSaved: 'Saved to Drive ✓', saveFailed: 'Not saved yet. Check your connection — retrying.', uploading: 'Uploading', fileTooBig: 'The file is over 500 MB. Upload it to Drive directly.', emptyFile: 'The file is empty.', openDrive: 'Open the app folder in Drive', reload: 'Refresh from Drive', lastSaved: 'Last saved', importing: 'Importing…',
+      download: 'Download', opening: 'Opening the file…', noPreview: 'This file type can’t be shown here. Press Download to open it.', openFailed: 'The file could not be opened. Check your connection and try again.',
       password: 'Password', enter: 'Enter', logout: 'Log out', badPassword: 'Wrong password.', noPassword: 'Add APP_PASSWORD (at least 12 characters) in Apps Script.', oldCopy: 'Old data on this device', moveOld: 'Move to Drive', moveOldQuestion: 'Old data was found on this device. Move it to Google Drive?', replaceQuestion: 'This replaces the app data in Drive with the old data. Continue?', deleteOldQuestion: 'Permanently delete the old copy on this device? Check first that everything is in Drive.',
       app: 'My World', appSub: 'RAMI’S ORGANISER', private: 'Your data and files are saved in your Google Drive.',
       home: 'Home', daily: 'Daily', calendar: 'Calendar', schools: 'Schools & institutions', events: 'Lectures & Activities',
@@ -202,7 +204,7 @@
         <p class="eyebrow">${esc(t('today'))} · ${esc(dateLong(now))}</p>
         <h1>${esc(t('greeting'))}</h1>
         <span class="hero-date">${isShowerDay(now) ? esc(t('shower')) : esc(t('noShower'))}</span>
-        <svg class="hero-art" viewBox="0 0 200 200" aria-hidden="true"><circle cx="102" cy="100" r="77" fill="#f4cf65"/><path d="M27 91c24-38 66-39 88-13 21 25-1 47 13 76 9 19-12 32-31 23-20-10-35-12-53-6-22 7-37-19-17-80Z" fill="#1f5d90"/><path d="M117 42c30 8 50 29 60 56l-37 15c-7-18-18-31-35-38l12-33Z" fill="#fff" opacity=".82"/></svg>
+        <img class="hero-art" src="hero.webp" alt="">
       </section>
       <section class="metrics" style="margin-top:18px">
         ${metric(t('upcomingMetric'), String(future.length), t('scheduled'))}
@@ -258,9 +260,30 @@
     const selectedEvents = showEventsFor(selected);
     return `
       <div class="page-head"><div><h1>${esc(t('calendar'))} 🗓️</h1></div></div>
-      <div class="calendar-toolbar"><div class="action-row"><button class="day-arrow" data-action="month-shift" data-step="-1" aria-label="${esc(t('prev'))}">→</button><h2 style="margin:0">${esc(state.calendarMonth.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</h2><button class="day-arrow" data-action="month-shift" data-step="1" aria-label="${esc(t('next'))}">←</button></div><div class="segment"><button class="${state.calendarMode === 'month' ? 'active' : ''}" data-action="calendar-mode" data-mode="month">${esc(t('month'))}</button><button class="${state.calendarMode === 'week' ? 'active' : ''}" data-action="calendar-mode" data-mode="week">${esc(t('week'))}</button></div></div>
+      <div class="calendar-toolbar"><div class="action-row"><button class="day-arrow" data-action="month-shift" data-step="-1" aria-label="${esc(t('prev'))}">→</button>${monthYearPicker()}<button class="day-arrow" data-action="month-shift" data-step="1" aria-label="${esc(t('next'))}">←</button></div><div class="segment"><button class="${state.calendarMode === 'month' ? 'active' : ''}" data-action="calendar-mode" data-mode="month">${esc(t('month'))}</button><button class="${state.calendarMode === 'week' ? 'active' : ''}" data-action="calendar-mode" data-mode="week">${esc(t('week'))}</button></div></div>
       ${state.calendarMode === 'month' ? monthGrid() : weekGrid()}
       <section class="card card-pad calendar-detail"><div class="section-title"><div><h2>${esc(t('selectedDay'))}</h2><p class="page-subtitle">${esc(dateLong(selected))}</p></div></div><div class="inline-actions" style="margin-bottom:12px"><button class="btn compact secondary" data-action="toggle-shower" data-date="${selected}">${esc(isShowerDay(selected) ? 'تأجيل الحمام 💦' : 'اجعل الحمام اليوم 💦')}</button><button class="btn compact" data-action="open-event" data-date="${selected}">＋ ${esc(t('quickAddLecture'))} 📚</button><button class="btn compact secondary" data-action="open-simple-event" data-date="${selected}">＋ ${esc(t('newSimpleEvent'))} ➕</button></div><div class="timeline">${selectedEvents.length ? selectedEvents.map((event) => `<div class="timeline-item"><div class="timeline-time">${esc(event.time || '—')}</div><div class="timeline-body"><div class="timeline-title">${esc(eventName(event))}</div></div><button class="btn compact secondary" data-action="open-event" data-id="${event.id}" data-date="${event.date}">✎ ${esc(t('edit'))}</button></div>`).join('') : `<p class="page-subtitle">${esc(t('noEvents'))}</p>`}</div></section>`;
+  }
+
+  function monthYearPicker() {
+    const year = state.calendarMonth.getFullYear();
+    const month = state.calendarMonth.getMonth();
+    const months = Array.from({ length: 12 }, (_, index) => option(index, new Date(2026, index, 1).toLocaleDateString(locale(), { month: 'long' }), month)).join('');
+    const first = Math.min(2020, year - 5);
+    const last = Math.max(new Date().getFullYear() + 15, year + 5);
+    const years = Array.from({ length: last - first + 1 }, (_, index) => option(first + index, first + index, year)).join('');
+    const arabic = data.settings.lang === 'ar';
+    return `<div class="calendar-picker"><select data-change="calendar-jump" data-part="month" aria-label="${arabic ? 'الشهر' : 'Month'}">${months}</select><select data-change="calendar-jump" data-part="year" aria-label="${arabic ? 'السنة' : 'Year'}">${years}</select></div>`;
+  }
+
+  /* Move to the chosen month, keeping the same day number where that month has it. */
+  function jumpCalendar(part, value) {
+    const year = part === 'year' ? value : state.calendarMonth.getFullYear();
+    const month = part === 'month' ? value : state.calendarMonth.getMonth();
+    const day = Math.min(dateFrom(state.selectedDate).getDate(), new Date(year, month + 1, 0).getDate());
+    state.calendarMonth = new Date(year, month, 1);
+    state.selectedDate = ymd(new Date(year, month, day));
+    render();
   }
 
   function weekDayNames() {
@@ -357,7 +380,7 @@
 
   function documentRow({ event, doc }) {
     const filename = doc.fileName || t('noFileAttached');
-    return `<div class="document-row"><div><div class="document-name">${esc(doc.name || t(doc.type === 'other' ? 'otherDocument' : doc.type))}</div><div class="document-sub">${esc(schoolFor(event)?.name || '—')} · ${esc(shortDate(event.date))}<br>${esc(filename)}</div></div><span class="tag">${esc(t(doc.type === 'other' ? 'otherDocument' : doc.type))}</span><span class="document-status">${esc(doc.done ? t('checked') : t('missing'))}</span><label class="checkbox-line"><input type="checkbox" data-change="doc-done" data-event-id="${event.id}" data-doc-id="${doc.id}" ${doc.done ? 'checked' : ''}> ${esc(t('checked'))}</label><div class="inline-actions">${doc.driveId ? `<a class="btn compact secondary" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(t('openFile'))}</a>` : ''}<button class="btn compact secondary" data-action="choose-document-file" data-event-id="${event.id}" data-doc-id="${doc.id}">↑ ${esc(t('uploadFile'))}</button><button class="btn compact danger" data-action="confirm-delete" data-kind="document" data-event-id="${event.id}" data-id="${doc.id}">×</button></div></div>`;
+    return `<div class="document-row"><div><div class="document-name">${esc(doc.name || t(doc.type === 'other' ? 'otherDocument' : doc.type))}</div><div class="document-sub">${esc(schoolFor(event)?.name || '—')} · ${esc(shortDate(event.date))}<br>${esc(filename)}</div></div><span class="tag">${esc(t(doc.type === 'other' ? 'otherDocument' : doc.type))}</span><span class="document-status">${esc(doc.done ? t('checked') : t('missing'))}</span><label class="checkbox-line"><input type="checkbox" data-change="doc-done" data-event-id="${event.id}" data-doc-id="${doc.id}" ${doc.done ? 'checked' : ''}> ${esc(t('checked'))}</label><div class="inline-actions">${doc.driveId ? `<button class="btn compact secondary" data-action="view-file" data-file="${esc(doc.driveId)}" data-name="${esc(doc.fileName || 'document')}" data-mime="${esc(doc.mimeType || '')}">${esc(t('openFile'))}</button>` : ''}<button class="btn compact secondary" data-action="choose-document-file" data-event-id="${event.id}" data-doc-id="${doc.id}">↑ ${esc(t('uploadFile'))}</button><button class="btn compact danger" data-action="confirm-delete" data-kind="document" data-event-id="${event.id}" data-id="${doc.id}">×</button></div></div>`;
   }
 
   function mediaPage() {
@@ -388,7 +411,7 @@
 
   function mediaCard(item) {
     const event = data.events.find((entry) => entry.id === item.eventId);
-    return `<figure class="media-card"><a class="media-thumb" href="${esc(item.url)}" target="_blank" rel="noopener" aria-label="${esc(t('openFile'))}"><span class="media-placeholder">${item.kind === 'video' ? '🎬' : '🖼️'}</span><img data-thumb="${esc(item.driveId)}" alt="${esc(item.name)}" hidden>${item.kind === 'video' ? '<span class="media-play">▶</span>' : ''}</a><figcaption class="media-body"><div class="media-title">${esc(item.name)}</div><div class="media-sub">${esc(event ? `${schoolFor(event)?.name || '—'} · ${shortDate(event.date)}` : '—')}</div><button class="delete-link" data-action="confirm-delete" data-kind="media" data-id="${item.id}">${esc(t('delete'))}</button></figcaption></figure>`;
+    return `<figure class="media-card"><button type="button" class="media-thumb" data-action="view-file" data-file="${esc(item.driveId)}" data-name="${esc(item.name)}" data-mime="${esc(item.mimeType || '')}" aria-label="${esc(t('openFile'))}"><span class="media-placeholder">${item.kind === 'video' ? '🎬' : '🖼️'}</span><img data-thumb="${esc(item.driveId)}" alt="${esc(item.name)}" hidden>${item.kind === 'video' ? '<span class="media-play">▶</span>' : ''}</button><figcaption class="media-body"><div class="media-title">${esc(item.name)}</div><div class="media-sub">${esc(event ? `${schoolFor(event)?.name || '—'} · ${shortDate(event.date)}` : '—')}</div><button class="delete-link" data-action="confirm-delete" data-kind="media" data-id="${item.id}">${esc(t('delete'))}</button></figcaption></figure>`;
   }
 
   function reportsPage() {
@@ -541,6 +564,8 @@
     if (action === 'choose-event-media') { $('#media-files')?.click(); return; }
     if (action === 'choose-import') { $('#import-file')?.click(); return; }
     if (action === 'export-data') { exportData(); return; }
+    if (action === 'view-file') { openViewer(button.dataset.file, button.dataset.name, button.dataset.mime); return; }
+    if (action === 'close-viewer') { closeViewer(); return; }
     if (action === 'reload-data') { refresh(true); return; }
     if (action === 'move-old') { if (window.confirm(t('replaceQuestion'))) applyImport(legacyData()); return; }
     if (action === 'delete-old') { if (!busy() && window.confirm(t('deleteOldQuestion'))) { localStorage.removeItem(LEGACY_KEY); render(); } return; }
@@ -632,6 +657,7 @@
 
   document.addEventListener('change', (event) => {
     const target = event.target;
+    if (target.dataset.change === 'calendar-jump') { jumpCalendar(target.dataset.part, Number(target.value)); return; }
     if (target.dataset.change === 'doc-done') {
       const entry = findEvent(target.dataset.eventId); const doc = entry?.docs.find((item) => item.id === target.dataset.docId);
       if (doc) { doc.done = target.checked; commit(t('saved')); } return;
@@ -690,7 +716,7 @@
 
   function loginScreen(message = '') {
     password = ''; applyDocumentSettings();
-    app.innerHTML = `<div class="boot"><img src="${ICON}" alt=""><h2>${esc(t('app'))}</h2><form class="login" data-login><label for="password">${esc(t('password'))}</label><input id="password" name="password" type="password" required autocomplete="current-password" dir="ltr"><button class="btn" type="submit">${esc(t('enter'))}</button></form><p class="modal-error" dir="auto">${esc(message)}</p></div>`;
+    app.innerHTML = `<div class="boot"><img class="boot-logo" src="logo.webp" alt="${esc(t('app'))}" width="320" height="320"><form class="login" data-login><label for="password">${esc(t('password'))}</label><input id="password" name="password" type="password" required autocomplete="current-password" dir="ltr"><button class="btn" type="submit">${esc(t('enter'))}</button></form><p class="modal-error" dir="auto">${esc(message)}</p></div>`;
   }
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -794,7 +820,7 @@
   }
 
   async function boot() {
-    app.innerHTML = `<div class="boot"><img src="${ICON}" alt=""><p>${esc(t('loading'))}</p></div>`;
+    app.innerHTML = `<div class="boot"><img class="boot-logo" src="logo.webp" alt="${esc(t('app'))}" width="320" height="320"><p>${esc(t('loading'))}</p></div>`;
     try {
       const remote = await fetchRemote();
       data = remote.data || makeInitialData();
@@ -887,6 +913,55 @@
     }
     save(0); softRender(); notify(t('fileAttached'));
   }
+
+  /* ---------- Viewing and downloading files inside the app ---------- */
+
+  let viewer = null;
+
+  function closeViewer() {
+    if (!viewer) return;
+    if (viewer.url) URL.revokeObjectURL(viewer.url);
+    viewer.box.remove(); viewer = null;
+  }
+
+  async function openViewer(fileId, name, mime) {
+    closeViewer();
+    const box = document.createElement('div');
+    box.className = 'viewer';
+    box.setAttribute('role', 'dialog');
+    box.innerHTML = `<div class="viewer-bar"><span class="viewer-name" dir="auto">${esc(name)}</span><a class="btn compact" data-download hidden>↓ ${esc(t('download'))}</a><button class="btn compact secondary" data-action="close-viewer">× ${esc(t('close'))}</button></div><div class="viewer-body"><p class="viewer-note">${esc(t('opening'))}</p></div>`;
+    document.body.appendChild(box);
+    const current = viewer = { box, url: '' };
+    const body = $('.viewer-body', box);
+    const note = (message) => { body.innerHTML = `<p class="viewer-note">${esc(message)}</p>`; };
+    try {
+      const parts = []; let offset = 0; let size = 1; let type = mime;
+      while (offset < size) {
+        const piece = await server('getChunk', fileId, offset);
+        if (viewer !== current) return; /* closed while loading */
+        parts.push(Uint8Array.from(atob(piece.data), (char) => char.charCodeAt(0)));
+        offset = piece.next; size = piece.size; type = type || piece.mimeType;
+        note(`${t('opening')} ${Math.min(100, Math.floor((offset / size) * 100))}%`);
+      }
+      current.url = URL.createObjectURL(new Blob(parts, { type: type || 'application/octet-stream' }));
+      const link = $('[data-download]', box);
+      link.href = current.url; link.download = name; link.hidden = false;
+      let element;
+      if (/^image\//.test(type)) element = document.createElement('img');
+      else if (/^video\//.test(type)) element = document.createElement('video');
+      else if (/^audio\//.test(type)) element = document.createElement('audio');
+      else if (type === 'application/pdf' && navigator.pdfViewerEnabled) element = document.createElement('iframe');
+      if (!element) { note(t('noPreview')); return; }
+      element.onerror = () => note(t('noPreview'));
+      element.controls = true; element.playsInline = true; element.title = name; element.alt = name; element.src = current.url;
+      body.replaceChildren(element);
+    } catch (failure) {
+      console.error(failure);
+      if (viewer === current) note(t('openFailed'));
+    }
+  }
+
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeViewer(); });
 
   function loadThumbnails() {
     app.querySelectorAll('img[data-thumb]').forEach((image) => {
