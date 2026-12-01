@@ -417,3 +417,8 @@ a.media-thumb { position: relative; display: grid; place-items: center; height: 
 .login { display: grid; gap: 10px; width: min(320px, 100%); }
 .boot img.boot-logo { width: min(320px, 78vw, 46dvh); height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,.18)); }
 img.hero-art { object-fit: contain; }
+/* Times read hours:minutes, left to right, in the add and edit forms */
+.modal input[type="time"] { direction: ltr; unicode-bidi: isolate; text-align: left; }
+.modal input[type="time"]::-webkit-datetime-edit { direction: ltr; }
+.modal input[type="time"]::-webkit-datetime-edit-fields-wrapper { direction: ltr; }
+.modal input[type="time"]::-webkit-date-and-time-value { direction: ltr; text-align: left; }
