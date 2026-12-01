@@ -12,7 +12,6 @@
   const copy = {
     ar: {
       loading: 'جارٍ تحميل بياناتك من Google Drive…', loadFailed: 'تعذر تحميل البيانات من Google Drive.', retry: 'إعادة المحاولة', saving: 'جارٍ الحفظ…', allSaved: 'محفوظ في Drive ✓', saveFailed: 'لم يتم الحفظ بعد. تحقق من الإنترنت — ستُعاد المحاولة.', uploading: 'جارٍ الرفع', fileTooBig: 'الملف أكبر من 500 MB. ارفعه مباشرة إلى Drive.', emptyFile: 'الملف فارغ.', openDrive: 'فتح مجلد التطبيق في Drive', reload: 'تحديث من Drive', lastSaved: 'آخر حفظ', importing: 'جارٍ الاستيراد…',
-      download: 'تنزيل', opening: 'جارٍ فتح الملف…', noPreview: 'لا يمكن عرض هذا النوع هنا. اضغط «تنزيل» لفتحه.', openFailed: 'تعذر فتح الملف. تحقق من الإنترنت وحاول مرة أخرى.',
       password: 'كلمة المرور', enter: 'دخول', logout: 'خروج', badPassword: 'كلمة المرور غير صحيحة.', noPassword: 'أضف APP_PASSWORD (12 حرفًا على الأقل) في Apps Script.', oldCopy: 'بيانات قديمة على هذا الجهاز', moveOld: 'نقلها إلى Drive', moveOldQuestion: 'وجدنا بيانات قديمة على هذا الجهاز. هل تريد نقلها إلى Google Drive؟', replaceQuestion: 'سيتم استبدال بيانات التطبيق في Drive بالبيانات القديمة. متابعة؟', deleteOldQuestion: 'حذف النسخة القديمة من هذا الجهاز نهائيًا؟ تأكد أولًا أن كل شيء موجود في Drive.',
       app: 'عالم رامي', appSub: 'My World', private: 'بياناتك وملفاتك محفوظة في Google Drive الخاص بك.',
       home: 'الرئيسية', daily: 'يومي', calendar: 'التقويم', schools: 'المدارس والمؤسسات', events: 'المحاضرات والفعاليات',
@@ -48,7 +47,6 @@
     },
     en: {
       loading: 'Loading your data from Google Drive…', loadFailed: 'Your data could not be loaded from Google Drive.', retry: 'Try again', saving: 'Saving…', allSaved: 'Saved to Drive ✓', saveFailed: 'Not saved yet. Check your connection — retrying.', uploading: 'Uploading', fileTooBig: 'The file is over 500 MB. Upload it to Drive directly.', emptyFile: 'The file is empty.', openDrive: 'Open the app folder in Drive', reload: 'Refresh from Drive', lastSaved: 'Last saved', importing: 'Importing…',
-      download: 'Download', opening: 'Opening the file…', noPreview: 'This file type can’t be shown here. Press Download to open it.', openFailed: 'The file could not be opened. Check your connection and try again.',
       password: 'Password', enter: 'Enter', logout: 'Log out', badPassword: 'Wrong password.', noPassword: 'Add APP_PASSWORD (at least 12 characters) in Apps Script.', oldCopy: 'Old data on this device', moveOld: 'Move to Drive', moveOldQuestion: 'Old data was found on this device. Move it to Google Drive?', replaceQuestion: 'This replaces the app data in Drive with the old data. Continue?', deleteOldQuestion: 'Permanently delete the old copy on this device? Check first that everything is in Drive.',
       app: 'My World', appSub: 'RAMI’S ORGANISER', private: 'Your data and files are saved in your Google Drive.',
       home: 'Home', daily: 'Daily', calendar: 'Calendar', schools: 'Schools & institutions', events: 'Lectures & Activities',
@@ -380,7 +378,7 @@
 
   function documentRow({ event, doc }) {
     const filename = doc.fileName || t('noFileAttached');
-    return `<div class="document-row"><div><div class="document-name">${esc(doc.name || t(doc.type === 'other' ? 'otherDocument' : doc.type))}</div><div class="document-sub">${esc(schoolFor(event)?.name || '—')} · ${esc(shortDate(event.date))}<br>${esc(filename)}</div></div><span class="tag">${esc(t(doc.type === 'other' ? 'otherDocument' : doc.type))}</span><span class="document-status">${esc(doc.done ? t('checked') : t('missing'))}</span><label class="checkbox-line"><input type="checkbox" data-change="doc-done" data-event-id="${event.id}" data-doc-id="${doc.id}" ${doc.done ? 'checked' : ''}> ${esc(t('checked'))}</label><div class="inline-actions">${doc.driveId ? `<button class="btn compact secondary" data-action="view-file" data-file="${esc(doc.driveId)}" data-name="${esc(doc.fileName || 'document')}" data-mime="${esc(doc.mimeType || '')}">${esc(t('openFile'))}</button>` : ''}<button class="btn compact secondary" data-action="choose-document-file" data-event-id="${event.id}" data-doc-id="${doc.id}">↑ ${esc(t('uploadFile'))}</button><button class="btn compact danger" data-action="confirm-delete" data-kind="document" data-event-id="${event.id}" data-id="${doc.id}">×</button></div></div>`;
+    return `<div class="document-row"><div><div class="document-name">${esc(doc.name || t(doc.type === 'other' ? 'otherDocument' : doc.type))}</div><div class="document-sub">${esc(schoolFor(event)?.name || '—')} · ${esc(shortDate(event.date))}<br>${esc(filename)}</div></div><span class="tag">${esc(t(doc.type === 'other' ? 'otherDocument' : doc.type))}</span><span class="document-status">${esc(doc.done ? t('checked') : t('missing'))}</span><label class="checkbox-line"><input type="checkbox" data-change="doc-done" data-event-id="${event.id}" data-doc-id="${doc.id}" ${doc.done ? 'checked' : ''}> ${esc(t('checked'))}</label><div class="inline-actions">${doc.driveId ? `<a class="btn compact secondary" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(t('openFile'))}</a>` : ''}<button class="btn compact secondary" data-action="choose-document-file" data-event-id="${event.id}" data-doc-id="${doc.id}">↑ ${esc(t('uploadFile'))}</button><button class="btn compact danger" data-action="confirm-delete" data-kind="document" data-event-id="${event.id}" data-id="${doc.id}">×</button></div></div>`;
   }
 
   function mediaPage() {
@@ -411,7 +409,7 @@
 
   function mediaCard(item) {
     const event = data.events.find((entry) => entry.id === item.eventId);
-    return `<figure class="media-card"><button type="button" class="media-thumb" data-action="view-file" data-file="${esc(item.driveId)}" data-name="${esc(item.name)}" data-mime="${esc(item.mimeType || '')}" aria-label="${esc(t('openFile'))}"><span class="media-placeholder">${item.kind === 'video' ? '🎬' : '🖼️'}</span><img data-thumb="${esc(item.driveId)}" alt="${esc(item.name)}" hidden>${item.kind === 'video' ? '<span class="media-play">▶</span>' : ''}</button><figcaption class="media-body"><div class="media-title">${esc(item.name)}</div><div class="media-sub">${esc(event ? `${schoolFor(event)?.name || '—'} · ${shortDate(event.date)}` : '—')}</div><button class="delete-link" data-action="confirm-delete" data-kind="media" data-id="${item.id}">${esc(t('delete'))}</button></figcaption></figure>`;
+    return `<figure class="media-card"><a class="media-thumb" href="${esc(item.url)}" target="_blank" rel="noopener" aria-label="${esc(t('openFile'))}"><span class="media-placeholder">${item.kind === 'video' ? '🎬' : '🖼️'}</span><img data-thumb="${esc(item.driveId)}" alt="${esc(item.name)}" hidden>${item.kind === 'video' ? '<span class="media-play">▶</span>' : ''}</a><figcaption class="media-body"><div class="media-title">${esc(item.name)}</div><div class="media-sub">${esc(event ? `${schoolFor(event)?.name || '—'} · ${shortDate(event.date)}` : '—')}</div><button class="delete-link" data-action="confirm-delete" data-kind="media" data-id="${item.id}">${esc(t('delete'))}</button></figcaption></figure>`;
   }
 
   function reportsPage() {
@@ -564,8 +562,6 @@
     if (action === 'choose-event-media') { $('#media-files')?.click(); return; }
     if (action === 'choose-import') { $('#import-file')?.click(); return; }
     if (action === 'export-data') { exportData(); return; }
-    if (action === 'view-file') { openViewer(button.dataset.file, button.dataset.name, button.dataset.mime); return; }
-    if (action === 'close-viewer') { closeViewer(); return; }
     if (action === 'reload-data') { refresh(true); return; }
     if (action === 'move-old') { if (window.confirm(t('replaceQuestion'))) applyImport(legacyData()); return; }
     if (action === 'delete-old') { if (!busy() && window.confirm(t('deleteOldQuestion'))) { localStorage.removeItem(LEGACY_KEY); render(); } return; }
@@ -913,55 +909,6 @@
     }
     save(0); softRender(); notify(t('fileAttached'));
   }
-
-  /* ---------- Viewing and downloading files inside the app ---------- */
-
-  let viewer = null;
-
-  function closeViewer() {
-    if (!viewer) return;
-    if (viewer.url) URL.revokeObjectURL(viewer.url);
-    viewer.box.remove(); viewer = null;
-  }
-
-  async function openViewer(fileId, name, mime) {
-    closeViewer();
-    const box = document.createElement('div');
-    box.className = 'viewer';
-    box.setAttribute('role', 'dialog');
-    box.innerHTML = `<div class="viewer-bar"><span class="viewer-name" dir="auto">${esc(name)}</span><a class="btn compact" data-download hidden>↓ ${esc(t('download'))}</a><button class="btn compact secondary" data-action="close-viewer">× ${esc(t('close'))}</button></div><div class="viewer-body"><p class="viewer-note">${esc(t('opening'))}</p></div>`;
-    document.body.appendChild(box);
-    const current = viewer = { box, url: '' };
-    const body = $('.viewer-body', box);
-    const note = (message) => { body.innerHTML = `<p class="viewer-note">${esc(message)}</p>`; };
-    try {
-      const parts = []; let offset = 0; let size = 1; let type = mime;
-      while (offset < size) {
-        const piece = await server('getChunk', fileId, offset);
-        if (viewer !== current) return; /* closed while loading */
-        parts.push(Uint8Array.from(atob(piece.data), (char) => char.charCodeAt(0)));
-        offset = piece.next; size = piece.size; type = type || piece.mimeType;
-        note(`${t('opening')} ${Math.min(100, Math.floor((offset / size) * 100))}%`);
-      }
-      current.url = URL.createObjectURL(new Blob(parts, { type: type || 'application/octet-stream' }));
-      const link = $('[data-download]', box);
-      link.href = current.url; link.download = name; link.hidden = false;
-      let element;
-      if (/^image\//.test(type)) element = document.createElement('img');
-      else if (/^video\//.test(type)) element = document.createElement('video');
-      else if (/^audio\//.test(type)) element = document.createElement('audio');
-      else if (type === 'application/pdf' && navigator.pdfViewerEnabled) element = document.createElement('iframe');
-      if (!element) { note(t('noPreview')); return; }
-      element.onerror = () => note(t('noPreview'));
-      element.controls = true; element.playsInline = true; element.title = name; element.alt = name; element.src = current.url;
-      body.replaceChildren(element);
-    } catch (failure) {
-      console.error(failure);
-      if (viewer === current) note(t('openFailed'));
-    }
-  }
-
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeViewer(); });
 
   function loadThumbnails() {
     app.querySelectorAll('img[data-thumb]').forEach((image) => {
