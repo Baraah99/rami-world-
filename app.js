@@ -466,6 +466,13 @@
       const isPaid = events.length > 0 && events.every((event) => event.paid);
       return (!filter.query || `${school.name} ${school.country || school.town || ''}`.toLowerCase().includes(filter.query.toLowerCase())) && (!filter.country || (school.country || school.town || '') === filter.country) && (!filter.stage || stages.includes(filter.stage)) && (!filter.paid || (filter.paid === 'paid' ? isPaid : !isPaid));
     }).sort((a, b) => {
+      if (state.schoolSort === 'newest' || state.schoolSort === 'oldest') {
+        const lastDate = (school) => data.events.filter((e) => e.schoolId === school.id && !e.simpleEvent && e.status !== 'canceled').reduce((max, e) => (e.date > max ? e.date : max), '');
+        const dA = lastDate(a); const dB = lastDate(b);
+        if (!dA !== !dB) return dA ? -1 : 1; /* schools without lectures go last */
+        if (dA !== dB) return state.schoolSort === 'newest' ? (dA < dB ? 1 : -1) : (dA < dB ? -1 : 1);
+        return a.name.localeCompare(b.name, locale());
+      }
       if (state.schoolSort === 'stage') {
         const evA = data.events.find((e) => e.schoolId === a.id && !e.simpleEvent && e.status !== 'canceled');
         const evB = data.events.find((e) => e.schoolId === b.id && !e.simpleEvent && e.status !== 'canceled');
@@ -475,7 +482,7 @@
       }
       return a.name.localeCompare(b.name, locale());
     });
-    const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.schoolSort === 'alpha' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="alpha">أ-ي</button><button class="btn compact ${state.schoolSort === 'stage' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="stage">المرحلة</button></div>`;
+    const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.schoolSort === 'alpha' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="alpha">أ-ي</button><button class="btn compact ${state.schoolSort === 'stage' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="stage">المرحلة</button><button class="btn compact ${state.schoolSort === 'newest' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="newest">الأحدث</button><button class="btn compact ${state.schoolSort === 'oldest' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="oldest">الأقدم</button></div>`;
     const { slice: schoolSlice, pagerHtml: schoolPager } = paginate(schools, state.schoolPage, 'schoolPage');
     return `<div class="page-head"><div><h1>${esc(t('schools'))} 🏫</h1><p class="page-subtitle">${data.schools.length} ${esc(t('total'))}</p></div></div><form class="filter-bar card" data-form="school-filter"><div class="field"><label>${esc(t('schoolName'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('search'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country || '')}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('stage'))}</label><select name="stage"><option value="">${esc(t('all'))}</option>${option('elementary', t('elementary'), filter.stage)}${option('middle', t('middle'), filter.stage)}${option('high', t('high'), filter.stage)}${option('parents', t('parents'), filter.stage)}${option('women', t('women'), filter.stage)}</select></div><div class="field filter-short"><label>${esc(t('paymentStatus'))}</label><select name="paid"><option value="">${esc(t('all'))}</option>${option('paid', t('paid'), filter.paid)}${option('unpaid', t('unpaid'), filter.paid)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form>${sortBar}<section class="list">${schools.length ? schoolSlice.map(schoolCard).join('') : empty('🏫', t('noSchools'))}</section>${schoolPager}`;
   }
