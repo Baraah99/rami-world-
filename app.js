@@ -296,10 +296,10 @@
         <div class="gcal-nav">
           <button class="gcal-today-btn" data-action="select-date" data-date="${today()}">${arabic ? 'اليوم' : 'Today'}</button>
           <div class="gcal-nav-arrows">
-            <button class="gcal-arrow" data-action="month-shift" data-step="-1" aria-label="${esc(t('prev'))}">‹</button>
-            <button class="gcal-arrow" data-action="month-shift" data-step="1" aria-label="${esc(t('next'))}">›</button>
+            <button class="gcal-arrow" data-action="calendar-shift" data-step="-1" aria-label="${esc(t('prev'))}">‹</button>
+            <button class="gcal-arrow" data-action="calendar-shift" data-step="1" aria-label="${esc(t('next'))}">›</button>
           </div>
-          <h2 class="gcal-month-title">${esc(monthLabel)}</h2>
+          <h2 class="gcal-month-title">${esc(state.calendarMode === 'week' ? weekRangeLabel(selected) : monthLabel)}</h2>
         </div>
         <div class="gcal-view-toggle">
           <div class="segment">
@@ -308,6 +308,7 @@
           </div>
           <button class="btn compact" data-action="open-event" data-date="${selected}">＋ ${arabic ? 'محاضرة' : 'Lecture'}</button>
         </div>
+        <div class="gcal-picker-row">${monthYearPicker()}</div>
       </div>
       ${state.calendarMode === 'month' ? monthGrid() : weekGrid()}
       <div class="gcal-day-panel card">
@@ -356,6 +357,14 @@
         }).join('') : `<div class="gcal-tl-empty">${arabic ? 'لا يوجد شيء لهذا اليوم' : 'Nothing scheduled'}</div>`}
         </div>
       </div>`;
+  }
+
+  function weekRangeLabel(date) {
+    const start = weekStart(date); const end = shiftDate(start, 6);
+    const a = dateFrom(start); const b = dateFrom(end);
+    const left = a.toLocaleDateString(locale(), { day: 'numeric', month: 'short', ...(a.getFullYear() !== b.getFullYear() ? { year: 'numeric' } : {}) });
+    const right = b.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    return `${left} – ${right}`;
   }
 
   function monthYearPicker() {
@@ -997,6 +1006,16 @@
     if (action === 'set-eye') { const eyeState = button.dataset.value; data.eyes[today()] = eyeState; commit(eyeState === 'happy' ? t('eyesHappyReaction') : t('eyesTiredReaction')); return; }
     if (action === 'day-shift') { state.day = shiftDate(state.day, Number(button.dataset.step)); render(); return; }
     if (action === 'month-shift') { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + Number(button.dataset.step), 1); render(); return; }
+    if (action === 'calendar-shift') {
+      const step = Number(button.dataset.step);
+      if (state.calendarMode === 'week') {
+        state.selectedDate = shiftDate(state.selectedDate, step * 7);
+        state.calendarMonth = new Date(dateFrom(state.selectedDate).getFullYear(), dateFrom(state.selectedDate).getMonth(), 1);
+      } else {
+        state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + step, 1);
+      }
+      render(); return;
+    }
     if (action === 'calendar-mode') { state.calendarMode = button.dataset.mode; render(); return; }
     if (action === 'select-date') { state.selectedDate = button.dataset.date; state.calendarMonth = new Date(dateFrom(state.selectedDate).getFullYear(), dateFrom(state.selectedDate).getMonth(), 1); render(); return; }
     if (action === 'navigate-day') { state.day = button.dataset.date; return navigate('daily'); }
