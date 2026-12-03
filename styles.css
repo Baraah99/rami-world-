@@ -1435,3 +1435,7 @@ input[type="checkbox"] { background: transparent; }
 
 /* v15 — address text removed; only map buttons remain */
 .school-info > .address-row { justify-content: flex-start; padding: 2px 0; }
+
+/* v16 — calendar edit + delete buttons side by side */
+.calendar-card-actions { display: inline-flex; gap: 6px; margin-inline-start: auto; flex-shrink: 0; align-items: center; }
+.calendar-card-actions .btn { margin: 0; }

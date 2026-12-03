@@ -5,7 +5,8 @@
   const CHUNK_SIZE = 4 * 1024 * 1024; /* must be a multiple of 256 KB */
   const ICON = 'icon.svg';
   const API_URL = 'https://script.google.com/macros/s/AKfycbyuGiuXRp0dpocLglhwqnkRCozyKrH1Xbe35OTlhJeMm8ne4Bxo0DjA-W1k-qTOQ-4/exec';
-  const LEGACY_KEY = 'rami-world-data-v2'; /* data saved by the old version in this browser */
+  const LEGACY_KEY = 'rami-world-data-v2';
+  const PASS_KEY = 'rami-world-device-key'; /* password remembered on this device after first sign-in */ /* data saved by the old version in this browser */
   const $ = (selector, parent = document) => parent.querySelector(selector);
   const app = $('#app');
 
@@ -40,7 +41,7 @@
       total: 'الإجمالي', photos: 'صور', videos: 'فيديوهات', topSchools: 'أكثر المدارس نشاطًا', paymentState: 'حالة المدفوعات', monthlyActivity: 'عدد المحاضرات والفعاليات شهريًا', latestActivity: 'آخر الأنشطة',
       language: 'English', theme: 'الوضع الداكن', textSize: 'حجم النص', data: 'البيانات', export: 'تصدير نسخة', import: 'استيراد نسخة', reset: 'حذف كل البيانات', drive: 'Google Drive', 
       exportHint: 'نزّل نسخة احتياطية من بياناتك.', importHint: 'استورد ملف نسخة من عالم رامي.', resetHint: 'يمحو بيانات التطبيق من كل الأجهزة. الملفات تبقى في Drive.',
-      confirm: 'تأكيد', confirmDelete: 'هل تريد الحذف؟ ملفات المستندات والوسائط المحذوفة تنتقل إلى سلة مهملات Drive.', confirmReset: 'هل تريد حذف كل بيانات عالم رامي من كل الأجهزة؟ تُحفظ نسخة احتياطية في Google Drive أولًا.',
+      confirm: 'تأكيد', confirmDelete: 'هل تريد الحذف؟ ملفات المستندات والوسائط المحذوفة تنتقل إلى سلة مهملات Drive.', confirmDeleteSchool: 'سيتم حذف هذه الجهة نهائيًا مع كل محاضراتها وفعالياتها ودفعاتها ومستنداتها وصورها وفيديوهاتها. هل تريد المتابعة؟', confirmDeleteEvent: 'سيتم حذف هذه المحاضرة نهائيًا مع كل ما يتبعها: الدفعة والمستندات والصور والفيديوهات. هل تريد المتابعة؟', confirmReset: 'هل تريد حذف كل بيانات عالم رامي من كل الأجهزة؟ تُحفظ نسخة احتياطية في Google Drive أولًا.',
       choose: 'اختيار', openMap: 'فتح الخريطة', call: 'اتصال', eventCount: 'محاضرة', schoolDeleted: 'تم حذف المدرسة', languageName: 'العربية',
       current: 'الحالي', fontNormal: 'عادي', fontLarge: 'كبير', fontXLarge: 'أكبر', invalidImport: 'ملف النسخة غير صالح.', importSuccess: 'تم استيراد بياناتك.',
       eventDetails: 'تفاصيل المحاضرة', schoolDetails: 'بيانات المدرسة', unnamedEvent: 'محاضرة بدون اسم', more: 'المزيد',
@@ -76,7 +77,7 @@
       total: 'Total', photos: 'Photos', videos: 'Videos', topSchools: 'Most active schools', paymentState: 'Payment state', monthlyActivity: 'Lectures & activities by month', latestActivity: 'Latest activity',
       language: 'العربية', theme: 'Dark theme', textSize: 'Text size', data: 'Data', export: 'Export backup', import: 'Import backup', reset: 'Delete all data', drive: 'Google Drive', 
       exportHint: 'Download a backup copy of your data.', importHint: 'Import a My World backup file.', resetHint: 'Clears the app data on all devices. Files stay in Drive.',
-      confirm: 'Confirm', confirmDelete: 'Do you want to delete this? Deleted documents and media files move to the Drive trash.', confirmReset: 'Delete all My World data on every device? A backup copy is saved to Google Drive first.',
+      confirm: 'Confirm', confirmDelete: 'Do you want to delete this? Deleted documents and media files move to the Drive trash.', confirmDeleteSchool: 'This will permanently delete this school and all its lectures, events, payments, documents, photos and videos. Continue?', confirmDeleteEvent: 'This will permanently delete this lecture and everything attached to it: payment, documents, photos and videos. Continue?', confirmReset: 'Delete all My World data on every device? A backup copy is saved to Google Drive first.',
       choose: 'Choose', openMap: 'Open map', call: 'Call', eventCount: 'event', schoolDeleted: 'School deleted', languageName: 'English',
       current: 'Current', fontNormal: 'Normal', fontLarge: 'Large', fontXLarge: 'Largest', invalidImport: 'This backup file is not valid.', importSuccess: 'Your data was imported.',
       eventDetails: 'Event details', schoolDetails: 'School details', unnamedEvent: 'Untitled event', more: 'More',
@@ -349,7 +350,7 @@
                 <div class="gcal-tl-title">${event.simpleEvent ? esc(eventName(event)) : esc(school?.name || t('lecture'))}</div>
                 ${event.simpleEvent ? '' : `<div class="gcal-tl-meta"><span>📍 ${esc(school?.country || school?.town || '—')}</span><span>📚 ${esc(t(event.stage || 'elementary'))}</span><span>${esc(typeLabel(event.type))} ×${esc(String(event.quantity || 1))}</span></div>`}
               </div>
-              <button class="btn compact secondary calendar-edit-btn" data-action="open-event" data-id="${event.id}" data-date="${event.date}">✎</button>
+              <div class="calendar-card-actions"><button class="btn compact secondary calendar-edit-btn" aria-label="${esc(t('edit'))}" data-action="open-event" data-id="${event.id}" data-date="${event.date}">✎</button><button class="btn compact danger calendar-delete-btn" aria-label="${esc(t('delete'))}" data-action="confirm-delete" data-kind="event" data-id="${event.id}">×</button></div>
             </div>
           </div>`;
         }).join('') : `<div class="gcal-tl-empty">${arabic ? 'لا يوجد شيء لهذا اليوم' : 'Nothing scheduled'}</div>`}
@@ -935,7 +936,7 @@
   }
 
   function confirmModal(modal) {
-    const message = modal.kind === 'reset' ? t('confirmReset') : t('confirmDelete');
+    const message = modal.kind === 'reset' ? t('confirmReset') : modal.kind === 'event' ? t('confirmDeleteEvent') : modal.kind === 'school' ? t('confirmDeleteSchool') : t('confirmDelete');
     return `${modalHeader(t('confirm'))}<p>${esc(message)}</p><form data-form="confirm" data-kind="${esc(modal.kind)}" data-id="${esc(modal.id || '')}" data-event-id="${esc(modal.eventId || '')}"><div class="form-actions"><button type="button" class="btn secondary" data-action="close-modal">${esc(t('cancel'))}</button><button type="submit" class="btn danger">${esc(t('confirm'))}</button></div></form>`;
   }
 
@@ -1037,7 +1038,7 @@
     if (action === 'reload-data') { refresh(true); return; }
     if (action === 'move-old') { if (window.confirm(t('replaceQuestion'))) applyImport(legacyData()); return; }
     if (action === 'delete-old') { if (!busy() && window.confirm(t('deleteOldQuestion'))) { localStorage.removeItem(LEGACY_KEY); render(); } return; }
-    if (action === 'logout') { if (!busy()) location.reload(); return; }
+    if (action === 'logout') { if (!busy()) { try { localStorage.removeItem(PASS_KEY); } catch {} location.reload(); } return; }
   });
 
   document.addEventListener('submit', (event) => {
@@ -1139,14 +1140,27 @@
     if (target.id === 'import-file') { importData(target.files?.[0]); }
   });
 
+  /* Removes a lecture/event with its documents, photos and videos (files go to the Drive trash). */
+  function removeEventCascade(eventId) {
+    const doomed = findEvent(eventId);
+    if (doomed) (doomed.docs || []).forEach((doc) => trashLater(doc.driveId));
+    data.media.filter((item) => item.eventId === eventId).forEach((item) => trashLater(item.driveId));
+    data.media = data.media.filter((item) => item.eventId !== eventId);
+    data.events = data.events.filter((event) => event.id !== eventId);
+  }
+
   function processConfirmation(kind, value, eventId) {
     if (kind === 'reset') { resetData(); return; }
-    if (kind === 'event') data.events = data.events.filter((event) => event.id !== value);
-    if (kind === 'school') data.schools = data.schools.filter((school) => school.id !== value);
+    if (kind === 'event') removeEventCascade(value);
+    if (kind === 'school') {
+      data.events.filter((event) => event.schoolId === value).map((event) => event.id).forEach(removeEventCascade);
+      data.schools = data.schools.filter((school) => school.id !== value);
+    }
     if (kind === 'media') { trashLater(data.media.find((item) => item.id === value)?.driveId); data.media = data.media.filter((item) => item.id !== value); }
     if (kind === 'document') { const event = findEvent(eventId); if (event) { trashLater(event.docs.find((doc) => doc.id === value)?.driveId); event.docs = event.docs.filter((doc) => doc.id !== value); } }
     if (kind === 'design') { data.designs = data.designs.filter((d) => d.id !== value); if (state.designEditorId === value) state.designEditorId = ''; }
     state.modal = null; commit(kind === 'school' ? t('schoolDeleted') : t('deleted'));
+    save(0); /* deletions are saved to Drive right away */
   }
 
   async function resetData() {
@@ -1295,12 +1309,14 @@
       const remote = await fetchRemote();
       data = remote.data || makeInitialData();
       Object.assign(sync, { revision: remote.revision, savedAt: remote.savedAt, base: clone(data), ready: true });
+      try { localStorage.setItem(PASS_KEY, password); } catch {}
       render(); updateStatus();
       const old = legacyData();
       const driveEmpty = !data.schools.length && !data.events.length && !Object.keys(data.tasks).length;
       if (old && driveEmpty && window.confirm(t('moveOldQuestion'))) applyImport(old);
     } catch (failure) {
       console.error(failure);
+      if (failure.message === 'BAD_PASSWORD') { try { localStorage.removeItem(PASS_KEY); } catch {} }
       const known = { BAD_PASSWORD: t('badPassword'), NO_PASSWORD: t('noPassword') };
       loginScreen(known[failure.message] || `${t('loadFailed')} ${failure.message}`);
     }
@@ -1461,5 +1477,7 @@
   setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60000);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((list) => list.forEach((item) => item.unregister())).catch(() => {});
-  loginScreen();
+  let saved = '';
+  try { saved = localStorage.getItem(PASS_KEY) || ''; } catch {}
+  if (saved) { password = saved; boot(); } else loginScreen();
 })();
