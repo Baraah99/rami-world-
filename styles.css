@@ -1444,3 +1444,27 @@ input[type="checkbox"] { background: transparent; }
 .gcal-picker-row { flex: 1 0 100%; display: flex; }
 .gcal-picker-row .calendar-picker { width: 100%; }
 .gcal-picker-row .calendar-picker select { flex: 1 1 0; min-width: 0; min-height: 38px; }
+
+/* v21 — חשבוניות / קבלות */
+.inv-tabs { margin-bottom: 14px; }
+.inv-tabs button { min-width: 90px; font-size: .95rem; }
+.inv-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.inv-form { display: grid; gap: 10px; min-width: 0; }
+.inv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.inv-grid .field, .inv-form .field { min-width: 0; }
+.inv-grid .inv-wide { grid-column: 1 / -1; }
+.inv-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.inv-row { position: relative; padding: 10px; border: 1px solid var(--card-tint-line); border-radius: var(--radius-md); background: var(--surface); }
+.inv-row-title { position: absolute; top: -9px; inset-inline-start: 10px; padding: 0 6px; background: var(--surface); color: var(--muted); font-size: .72rem; }
+.inv-preview { position: sticky; top: 12px; display: grid; gap: 12px; justify-items: center; }
+.inv-preview canvas { width: 100%; max-width: 560px; height: auto; background: #fff; border: 1px solid var(--card-tint-line); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.inv-actions { display: flex; gap: 10px; width: 100%; max-width: 560px; }
+.inv-actions .btn { flex: 1; }
+@media (max-width: 900px) {
+  .inv-layout { grid-template-columns: minmax(0, 1fr); }
+  .inv-preview { position: static; order: -1; }
+}
+
+/* v22 — dynamic rows */
+.inv-del { position: absolute; top: -12px; inset-inline-end: 8px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--card-tint-line); background: var(--surface); color: var(--danger, #c0392b); font-weight: 800; line-height: 1; cursor: pointer; }
+.inv-del:hover { background: #fdecea; }

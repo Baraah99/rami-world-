@@ -16,7 +16,7 @@
       password: 'كلمة المرور', enter: 'دخول', logout: 'خروج', badPassword: 'كلمة المرور غير صحيحة.', noPassword: 'أضف APP_PASSWORD (12 حرفًا على الأقل) في Apps Script.', oldCopy: 'بيانات قديمة على هذا الجهاز', moveOld: 'نقلها إلى Drive', moveOldQuestion: 'وجدنا بيانات قديمة على هذا الجهاز. هل تريد نقلها إلى Google Drive؟', replaceQuestion: 'سيتم استبدال بيانات التطبيق في Drive بالبيانات القديمة. متابعة؟', deleteOldQuestion: 'حذف النسخة القديمة من هذا الجهاز نهائيًا؟ تأكد أولًا أن كل شيء موجود في Drive.',
       app: 'عالم رامي', appSub: 'My World', private: 'بياناتك وملفاتك محفوظة في Google Drive الخاص بك.',
       home: 'الرئيسية', daily: 'يومي', calendar: 'التقويم', schools: 'المدارس والمؤسسات', events: 'المحاضرات والفعاليات',
-      payments: 'المدفوعات', documents: 'المستندات', media: 'الصور والفيديوهات', designs: 'التصاميم', reports: 'التقارير', settings: 'الإعدادات',
+      payments: 'المدفوعات', documents: 'المستندات', media: 'الصور والفيديوهات', designs: 'חשבוניות / קבלות', reports: 'التقارير', settings: 'الإعدادات',
       designsHint: 'ارفع ملفات PSD وعدّلها مباشرةً في المتصفح', newDesign: 'تصميم جديد', uploadPsd: 'رفع ملف PSD', openEditor: 'فتح المحرر', editDesign: 'تعديل التصميم', exportPng: 'تصدير PNG', exportJpg: 'تصدير JPG', designName: 'اسم التصميم', noDesigns: 'لا يوجد تصاميم بعد', addDesign: 'إضافة تصميم', designNote: 'يُفتح التصميم في محرر Photopea المجاني داخل المتصفح.',
       greeting: 'يومك موفق ومثمر وسعيد، مستر رامي 😇', today: 'اليوم', add: 'إضافة', newEvent: 'إضافة محاضرة 📚', newSimpleEvent: 'إضافة حدث ➕', simpleEventName: 'اسم الحدث', simpleEventAdded: 'تمت إضافة الحدث', simpleEventUpdated: 'تم تحديث الحدث', simpleEventRequired: 'يرجى إدخال اسم الحدث والتاريخ والساعة.', addSchool: 'إضافة مدرسة', addTask: 'إضافة مهمة', addNote: 'إضافة ملاحظة',
       viewCalendar: 'عرض التقويم', routine: 'برنامج اليوم', upcoming: 'المحاضرات القادمة', viewAll: 'عرض الكل',
@@ -52,7 +52,7 @@
       password: 'Password', enter: 'Enter', logout: 'Log out', badPassword: 'Wrong password.', noPassword: 'Add APP_PASSWORD (at least 12 characters) in Apps Script.', oldCopy: 'Old data on this device', moveOld: 'Move to Drive', moveOldQuestion: 'Old data was found on this device. Move it to Google Drive?', replaceQuestion: 'This replaces the app data in Drive with the old data. Continue?', deleteOldQuestion: 'Permanently delete the old copy on this device? Check first that everything is in Drive.',
       app: 'My World', appSub: 'RAMI’S ORGANISER', private: 'Your data and files are saved in your Google Drive.',
       home: 'Home', daily: 'Daily', calendar: 'Calendar', schools: 'Schools & institutions', events: 'Lectures & Activities',
-      payments: 'Payments', documents: 'Documents', media: 'Photos & Videos', designs: 'Designs', reports: 'Reports', settings: 'Settings',
+      payments: 'Payments', documents: 'Documents', media: 'Photos & Videos', designs: 'חשבוניות / קבלות', reports: 'Reports', settings: 'Settings',
       designsHint: 'Upload PSD files and edit them directly in your browser', newDesign: 'New design', uploadPsd: 'Upload PSD', openEditor: 'Open editor', editDesign: 'Edit design', exportPng: 'Export PNG', exportJpg: 'Export JPG', designName: 'Design name', noDesigns: 'No designs yet', addDesign: 'Add design', designNote: 'Opens in the free Photopea editor inside your browser.',
       greeting: 'Have a productive and happy day, Mr. Rami 😇', today: 'Today', add: 'Add', newEvent: 'Add lecture 📚', newSimpleEvent: 'Add event ➕', simpleEventName: 'Event name', simpleEventAdded: 'Event added', simpleEventUpdated: 'Event updated', simpleEventRequired: 'Please enter an event name, date, and time.', addSchool: 'Add school', addTask: 'Add task',
       viewCalendar: 'View calendar', routine: 'Today’s programme', upcoming: 'Upcoming', viewAll: 'View all',
@@ -87,7 +87,7 @@
 
   const navItems = [
     ['home', '⌂'], ['daily', '◷'], ['calendar', '▦'], ['schools', '⌂'], ['events', '▤'],
-    ['payments', '₪'], ['documents', '▧'], ['media', '▣'], ['designs', '✦'], ['reports', '◔'], ['settings', '⚙'],
+    ['payments', '₪'], ['documents', '▧'], ['media', '▣'], ['designs', '🧾'], ['reports', '◔'], ['settings', '⚙'],
   ];
 
   const makeInitialData = () => ({
@@ -901,7 +901,7 @@
   }
 
   function page() {
-    return ({ home: homePage, daily: dailyPage, calendar: calendarPage, schools: schoolsPage, events: eventsPage, payments: paymentsPage, documents: documentsPage, media: mediaPage, designs: designsPage, reports: reportsPage, settings: settingsPage }[state.view] || homePage)();
+    return ({ home: homePage, daily: dailyPage, calendar: calendarPage, schools: schoolsPage, events: eventsPage, payments: paymentsPage, documents: documentsPage, media: mediaPage, designs: invoicesPage, reports: reportsPage, settings: settingsPage }[state.view] || homePage)();
   }
 
   function modalMarkup() {
@@ -1006,6 +1006,29 @@
     if (action === 'set-eye') { const eyeState = button.dataset.value; data.eyes[today()] = eyeState; commit(eyeState === 'happy' ? t('eyesHappyReaction') : t('eyesTiredReaction')); return; }
     if (action === 'day-shift') { state.day = shiftDate(state.day, Number(button.dataset.step)); render(); return; }
     if (action === 'month-shift') { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + Number(button.dataset.step), 1); render(); return; }
+    if (action === 'inv-type') { state.invType = button.dataset.type === 'invoice' ? 'invoice' : 'receipt'; render(); return; }
+    if (action === 'inv-add-row') {
+      const draft = invDraft();
+      draft.rows.push(Object.fromEntries(Object.keys(draft.rows[0] || {}).map((k) => [k, ''])));
+      invSave(); render();
+      setTimeout(() => { const inputs = document.querySelectorAll('#inv-form .inv-row'); const last = inputs[inputs.length - 1]; const first = last && last.querySelector('input'); if (first) first.focus(); }, 30);
+      return;
+    }
+    if (action === 'inv-del-row') {
+      const draft = invDraft();
+      draft.rows.splice(Number(button.dataset.i), 1);
+      if (!draft.rows.length) draft.rows.push(Object.fromEntries(Object.keys((invType() === 'receipt' ? emptyReceipt() : emptyInvoice()).rows[0]).map((k) => [k, ''])));
+      invSave(); render(); return;
+    }
+    if (action === 'inv-reset') { if (confirm(data.settings.lang === 'ar' ? 'مسح كل الحقول؟' : 'Clear all fields?')) { invLoad()[invType()] = invType() === 'receipt' ? emptyReceipt() : emptyInvoice(); invSave(); render(); } return; }
+    if (action === 'inv-png' || action === 'inv-pdf') {
+      const canvas = document.getElementById('inv-canvas');
+      if (!canvas) return;
+      drawDoc(canvas, invType(), invDraft());
+      if (action === 'inv-png') canvas.toBlob((blob) => invDownload(blob, invFileName('png')), 'image/png');
+      else invDownload(invPdf(canvas), invFileName('pdf'));
+      return;
+    }
     if (action === 'calendar-shift') {
       const step = Number(button.dataset.step);
       if (state.calendarMode === 'week') {
@@ -1503,6 +1526,253 @@
   setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60000);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((list) => list.forEach((item) => item.unregister())).catch(() => {});
+    /* ══════════════════════════════════════════════
+     חשבוניות / קבלות — fillable receipts & invoices
+     ══════════════════════════════════════════════ */
+  const INV_KEY = 'rami-invoice-drafts-v1';
+  const INV_FIXED = { name: 'גדבאן ראמי', address: 'אבו סנאן 2490500 ת.ד. 965', mobile: 'נייד: 052-4244577', vat: "ע.פ. מס' 037435450", original: 'מקור' };
+  const emptyReceipt = () => ({ number: '', date: today(), from: '', address: '', forWhat: '', cash: '', rows: [{ check: '', bank: '', due: '', amount: '' }], total: '', words: '' });
+  const emptyInvoice = () => ({ number: '', date: today(), to: '', vatId: '', address: '', idNo: '', rows: [{ qty: '', details: '', price: '', amount: '' }], total: '' });
+  let invDrafts = null;
+  const stampImg = new Image();
+  stampImg.onload = () => drawInv();
+  stampImg.src = 'sign.png';
+
+  function invLoad() {
+    if (invDrafts) return invDrafts;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(INV_KEY) || 'null'); } catch {}
+    invDrafts = { receipt: Object.assign(emptyReceipt(), saved && saved.receipt), invoice: Object.assign(emptyInvoice(), saved && saved.invoice) };
+    /* keep only filled rows (at least one) so old drafts do not show many blank rows */
+    Object.values(invDrafts).forEach((draft) => {
+      if (!Array.isArray(draft.rows)) draft.rows = [];
+      while (draft.rows.length > 1 && Object.values(draft.rows[draft.rows.length - 1]).every((v) => v === '')) draft.rows.pop();
+      if (!draft.rows.length) draft.rows.push(Object.fromEntries(Object.keys((invDrafts.receipt === draft ? emptyReceipt() : emptyInvoice()).rows[0]).map((k) => [k, ''])));
+    });
+    return invDrafts;
+  }
+  function invSave() { try { localStorage.setItem(INV_KEY, JSON.stringify(invLoad())); } catch {} }
+  function invType() { return state.invType === 'receipt' ? 'receipt' : 'invoice'; }
+  function invDraft() { return invLoad()[invType()]; }
+  function setPath(obj, path, value) {
+    const keys = path.split('.');
+    let node = obj;
+    keys.slice(0, -1).forEach((k) => { node = node[k]; });
+    node[keys[keys.length - 1]] = value;
+  }
+  const invNum = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
+  function invDate(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    return m ? `${String(m[3]).padStart(2,'0')}/${String(m[2]).padStart(2,'0')}/${m[1]}` : (v || '');
+  }
+  function invRowAmount(row) { return row.amount !== '' ? invNum(row.amount) : (row.qty !== '' && row.price !== '' ? invNum(row.qty) * invNum(row.price) : 0); }
+  function invTotal(type, d) {
+    if (d.total !== '') return invNum(d.total);
+    return type === 'receipt'
+      ? invNum(d.cash) + d.rows.reduce((sum, r) => sum + invNum(r.amount), 0)
+      : d.rows.reduce((sum, r) => sum + invRowAmount(r), 0);
+  }
+
+  function invField(label, path, value, opts = {}) {
+    const ltr = opts.type === 'date' || opts.num;
+    return `<div class="field ${opts.cls || ''}"><label>${esc(label)}</label><input dir="${ltr ? 'ltr' : 'rtl'}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.num ? 'inputmode="decimal"' : ''} data-f="${path}" value="${esc(value ?? '')}" placeholder="${esc(opts.ph || '')}"></div>`;
+  }
+
+  function invoicesPage() {
+    const arabic = data.settings.lang === 'ar';
+    const type = invType();
+    const d = invDraft();
+    let fields;
+    if (type === 'receipt') {
+      fields = `<div class="inv-grid">${invField("קבלה מס'", 'number', d.number, { num: true })}${invField('תאריך', 'date', d.date, { type: 'date' })}</div>
+        <div class="inv-grid">${invField('נתקבל מ', 'from', d.from)}${invField('כתובת', 'address', d.address)}</div>
+        <div class="inv-grid">${invField('עבור', 'forWhat', d.forWhat)}${invField('במזומן', 'cash', d.cash, { num: true })}</div>
+        ${d.rows.map((r, i) => `<div class="inv-row"><b class="inv-row-title">${i + 1}</b><button class="inv-del" type="button" data-action="inv-del-row" data-i="${i}" aria-label="×">×</button><div class="inv-grid">${invField("מס' שיק", `rows.${i}.check`, r.check, { num: true })}${invField('בנק', `rows.${i}.bank`, r.bank)}${invField('ז"פ', `rows.${i}.due`, r.due, { type: 'date' })}${invField('סכום', `rows.${i}.amount`, r.amount, { num: true })}</div></div>`).join('')}
+        <button class="btn secondary" type="button" data-action="inv-add-row">＋ ${arabic ? 'إضافة سطر' : 'Add row'}</button>
+        <div class="inv-grid">${invField('סה"כ', 'total', d.total, { num: true, ph: arabic ? 'تلقائي' : 'Auto' })}${invField('במילים', 'words', d.words)}</div>`;
+    } else {
+      fields = `<div class="inv-grid">${invField("חשבון מס'", 'number', d.number, { num: true })}${invField('תאריך', 'date', d.date, { type: 'date' })}</div>
+        <div class="inv-grid">${invField('לכבוד', 'to', d.to)}${invField('ת.ז./ח.פ', 'vatId', d.vatId, { num: true })}</div>
+        <div class="inv-grid">${invField('כתובת', 'address', d.address)}${invField('ת.ז.', 'idNo', d.idNo, { num: true })}</div>
+        ${d.rows.map((r, i) => `<div class="inv-row"><b class="inv-row-title">${i + 1}</b><button class="inv-del" type="button" data-action="inv-del-row" data-i="${i}" aria-label="×">×</button><div class="inv-grid three">${invField('פרטים', `rows.${i}.details`, r.details, { cls: 'inv-wide' })}${invField('כמות', `rows.${i}.qty`, r.qty, { num: true })}${invField("מחיר יחי'", `rows.${i}.price`, r.price, { num: true })}${invField('סכום', `rows.${i}.amount`, r.amount, { num: true, ph: arabic ? 'تلقائي' : 'Auto' })}</div></div>`).join('')}
+        <button class="btn secondary" type="button" data-action="inv-add-row">＋ ${arabic ? 'إضافة سطر' : 'Add row'}</button>
+        <div class="inv-grid">${invField('סה"כ', 'total', d.total, { num: true, ph: arabic ? 'تلقائي' : 'Auto' })}</div>`;
+    }
+    setTimeout(initInvoice, 0);
+    return `<div class="page-head"><div><h1>חשבוניות / קבלות 🧾</h1><p class="page-subtitle">${arabic ? 'املأ الحقول ثم نزّل الملف بنفس شكل الورقة' : 'Fill in the fields, then download the document'}</p></div></div>
+      <div class="segment inv-tabs"><button class="${type === 'receipt' ? 'active' : ''}" data-action="inv-type" data-type="receipt">קבלה</button><button class="${type === 'invoice' ? 'active' : ''}" data-action="inv-type" data-type="invoice">חשבון</button></div>
+      <div class="inv-layout">
+        <div class="card card-pad inv-form" id="inv-form">${fields}<button class="btn secondary" data-action="inv-reset" style="margin-top:12px">${arabic ? 'مسح الحقول' : 'Clear fields'}</button></div>
+        <div class="card card-pad inv-preview"><canvas id="inv-canvas" aria-label="preview"></canvas>
+          <div class="inv-actions"><button class="btn" data-action="inv-pdf">⬇ PDF</button><button class="btn" data-action="inv-png">⬇ PNG</button></div>
+        </div>
+      </div>`;
+  }
+
+  function initInvoice() {
+    const form = document.getElementById('inv-form');
+    if (!form) return;
+    form.addEventListener('input', (event) => {
+      const path = event.target.dataset && event.target.dataset.f;
+      if (!path) return;
+      setPath(invDraft(), path, event.target.value);
+      invSave();
+      drawInv();
+    });
+    drawInv();
+  }
+  function drawInv() {
+    const canvas = document.getElementById('inv-canvas');
+    if (canvas && state.view === 'designs') drawDoc(canvas, invType(), invDraft());
+  }
+
+  function drawDoc(canvas, type, d) {
+    const S = 2; const W = 700;
+    const minRows = type === 'receipt' ? 10 : 12; const rowsN = Math.max(minRows, d.rows.length);
+    const H = type === 'receipt' ? 980 + (rowsN - minRows) * 40 : 940 + (rowsN - minRows) * 36;
+    canvas.width = W * S; canvas.height = H * S;
+    const c = canvas.getContext('2d');
+    c.setTransform(S, 0, 0, S, 0, 0);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    c.direction = 'rtl';
+    const INK = '#1d1d1d'; const PEN = '#1f3a93';
+    const FONT = '"Heebo","Arial Hebrew",Arial,sans-serif';
+    const HAND = '"Segoe Script","Bradley Hand","Noteworthy","Comic Sans MS","Arial Hebrew",cursive';
+    const fit = (str, size, bold, font, maxW) => {
+      let sz = size;
+      c.font = `${bold ? '700 ' : ''}${sz}px ${font}`;
+      while (maxW && c.measureText(str).width > maxW && sz > 9) { sz -= 1; c.font = `${bold ? '700 ' : ''}${sz}px ${font}`; }
+    };
+    const text = (str, x, y, o = {}) => {
+      if (!str) return;
+      fit(str, o.size || 20, o.bold, o.font || FONT, o.maxW);
+      c.fillStyle = o.color || INK; c.textAlign = o.align || 'right'; c.textBaseline = 'alphabetic';
+      c.fillText(str, x, y);
+    };
+    const hand = (str, x, y, maxW, align = 'right', size = 22) => text(str, x, y, { size, font: HAND, color: PEN, maxW, align });
+    const line = (x1, y1, x2, y2, w = 1.4) => { c.strokeStyle = INK; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+    const box = (x, y, w, h, lw = 1.6) => { c.strokeStyle = INK; c.lineWidth = lw; c.strokeRect(x, y, w, h); };
+    const runs = (parts, xRight, y) => {
+      let x = xRight;
+      parts.forEach((p) => {
+        c.font = `${p.bold ? '700 ' : ''}${p.size}px ${FONT}`;
+        const w = c.measureText(p.t).width;
+        c.fillStyle = INK; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
+        c.fillText(p.t, x, y); x -= w + 8;
+      });
+    };
+    const amountCell = (value, xL, xR, yBase, split = 38, size = 22) => {
+      if (value === '' || value === null || value === undefined || !Number.isFinite(value) || value === 0) return;
+      const whole = Math.floor(Math.round(value * 100) / 100);
+      const cents = Math.round((value - whole) * 100);
+      const display = cents ? `${whole}.${String(cents).padStart(2, '0')}` : String(whole);
+      hand(display, (xL + xR) / 2, yBase, xR - xL - 10, 'center', size);
+    };
+
+    /* fixed header — matches printed form style */
+    text(INV_FIXED.name, 690, 54, { size: 44, bold: true });
+    text(INV_FIXED.address, 690, 88, { size: 19 });
+    text(INV_FIXED.mobile, 10, 88, { size: 19, align: 'left' });
+    line(10, 106, 690, 106, 2.5);
+    text(INV_FIXED.vat, 10, 146, { size: 19, bold: true, align: 'left' });
+    text(INV_FIXED.original, 10, 172, { size: 15, align: 'left' });
+    /* קבלה / חשבון מס' + number on same line */
+    runs([
+      { t: type === 'receipt' ? "קבלה מס'" : "חשבון מס'", size: 28, bold: true },
+      { t: d.number || '', size: 26, bold: true }
+    ], 690, 152);
+
+    let sigY;
+    if (type === 'receipt') {
+      /* row 1: נתקבל מ + כתובת */
+      text('נתקבל מ', 690, 208, { size: 19, bold: true }); line(602, 214, 365, 214, 1); hand(d.from, 598, 208, 228);
+      text('כתובת', 352, 208, { size: 19, bold: true }); line(292, 214, 10, 214, 1); hand(d.address, 288, 208, 276);
+      /* row 2: cash box + עבור */
+      box(10, 224, 175, 44); text('במזומן', 258, 252, { size: 17 });
+      amountCell(invNum(d.cash), 10, 185, 252, 38);
+      text('עבור', 690, 250, { size: 19, bold: true }); line(640, 256, 300, 256, 1); hand(d.forWhat, 636, 250, 330);
+      /* table */
+      const top = 278; const head = 40; const rowH = 40; const rows = rowsN;
+      const xs = [690, 540, 345, 180, 10];
+      box(10, top, 680, head + rows * rowH, 2);
+      for (let i = 0; i < rows + 1; i += 1) line(10, top + head + i * rowH, 690, top + head + i * rowH, i === 0 ? 2 : 1);
+      xs.slice(1, 4).forEach((x) => line(x, top, x, top + head + rows * rowH, 2));
+      [["מס' שיק", 615], ['בנק', 442], ['ז"פ', 262], ['סכום', 95]].forEach(([label, x]) => text(label, x, top + 27, { size: 19, bold: true, align: 'center' }));
+      d.rows.forEach((r, i) => {
+        const y = top + head + i * rowH + 27;
+        hand(r.check, 615, y, 130, 'center'); hand(r.bank, 442, y, 185, 'center'); text(invDate(r.due), 262, y, { size: 20, align: 'center', maxW: 155 });
+        amountCell(invNum(r.amount), 10, 180, y, 38);
+      });
+      const by = top + head + rows * rowH + 20;
+      box(10, by, 170, 40);
+      text('סה"כ', 252, by + 27, { size: 20, bold: true });
+      amountCell(invTotal(type, d), 10, 180, by + 27, 38);
+      text('במילים', 690, by + 78, { size: 20, bold: true }); box(10, by + 50, 600, 44, 1.6);
+      hand(d.words, 600, by + 80, 580);
+      sigY = by + 160;
+    } else {
+      text('לכבוד', 690, 208, { size: 19, bold: true }); line(630, 214, 330, 214, 1); hand(d.to, 626, 208, 292);
+      text('ת.ז./ח.פ', 322, 208, { size: 19, bold: true }); line(235, 214, 10, 214, 1); hand(d.vatId, 230, 208, 215);
+      text('כתובת', 690, 244, { size: 19, bold: true }); line(630, 250, 330, 250, 1); hand(d.address, 626, 244, 292);
+      text('ת.ז.', 322, 244, { size: 19, bold: true }); line(265, 250, 10, 250, 1); hand(d.idNo, 260, 244, 245);
+      const top = 264; const head = 38; const rowH = 36; const rows = rowsN;
+      const xs = [690, 625, 270, 150, 10];
+      box(10, top, 680, head + rows * rowH, 2);
+      for (let i = 0; i < rows + 1; i += 1) line(10, top + head + i * rowH, 690, top + head + i * rowH, i === 0 ? 2 : 1);
+      xs.slice(1, 4).forEach((x) => line(x, top, x, top + head + rows * rowH, 2));
+      [['כמות', 657], ['פרטים', 447], ["מחיר יחי'", 210], ['סכום', 80]].forEach(([label, x]) => text(label, x, top + 26, { size: 18, bold: true, align: 'center' }));
+      d.rows.forEach((r, i) => {
+        const y = top + head + i * rowH + 26;
+        hand(r.qty, 657, y, 55, 'center', 20); hand(r.details, 616, y, 340, 'right', 20); hand(r.price, 210, y, 105, 'center', 20);
+        amountCell(invRowAmount(r), 10, 150, y, 38, 20);
+      });
+      const by = top + head + rows * rowH + 22;
+      box(10, by, 170, 40);
+      text('סה"כ', 252, by + 28, { size: 20, bold: true });
+      amountCell(invTotal(type, d), 10, 180, by + 28, 38);
+      sigY = by + 130;
+    }
+    /* date + signature (fixed stamp) */
+    text('תאריך', 690, sigY, { size: 19, bold: true }); line(626, sigY + 5, 505, sigY + 5, 1); text(invDate(d.date), 622, sigY, { size: 24, align: 'right', maxW: 115 });
+    text('חתימה', 488, sigY, { size: 17, bold: true }); line(422, sigY + 5, 10, sigY + 5, 1);
+    if (stampImg.complete && stampImg.naturalWidth) {
+      const sw = 220; const sh = sw * stampImg.naturalHeight / stampImg.naturalWidth;
+      c.drawImage(stampImg, 216 - sw / 2, sigY - sh / 2, sw, sh);
+    }
+  }
+
+  function invDownload(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function invFileName(ext) {
+    const d = invDraft();
+    return `${invType() === 'receipt' ? 'receipt' : 'invoice'}-${(d.number || 'new').replace(/[^\w-]/g, '')}.${ext}`;
+  }
+  function invPdf(canvas) {
+    const b64 = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
+    const bin = atob(b64); const jpeg = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) jpeg[i] = bin.charCodeAt(i);
+    const pw = 595.28; const ph = pw * canvas.height / canvas.width;
+    const enc = new TextEncoder(); const chunks = []; const offsets = []; let len = 0;
+    const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; chunks.push(b); len += b.length; };
+    const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+    push('%PDF-1.4\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw.toFixed(2)} ${ph.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+    offsets[4] = len;
+    push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+    push(jpeg); push('\nendstream\nendobj\n');
+    const content = `q ${pw.toFixed(2)} 0 0 ${ph.toFixed(2)} 0 0 cm /Im0 Do Q`;
+    obj(5, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    const xref = len;
+    push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map((n) => `${String(offsets[n]).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(chunks, { type: 'application/pdf' });
+  }
+
   let saved = '';
   try { saved = localStorage.getItem(PASS_KEY) || ''; } catch {}
   if (saved) { password = saved; boot(); } else loginScreen();
