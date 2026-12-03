@@ -16,7 +16,7 @@
       password: 'كلمة المرور', enter: 'دخول', logout: 'خروج', badPassword: 'كلمة المرور غير صحيحة.', noPassword: 'أضف APP_PASSWORD (12 حرفًا على الأقل) في Apps Script.', oldCopy: 'بيانات قديمة على هذا الجهاز', moveOld: 'نقلها إلى Drive', moveOldQuestion: 'وجدنا بيانات قديمة على هذا الجهاز. هل تريد نقلها إلى Google Drive؟', replaceQuestion: 'سيتم استبدال بيانات التطبيق في Drive بالبيانات القديمة. متابعة؟', deleteOldQuestion: 'حذف النسخة القديمة من هذا الجهاز نهائيًا؟ تأكد أولًا أن كل شيء موجود في Drive.',
       app: 'عالم رامي', appSub: 'My World', private: 'بياناتك وملفاتك محفوظة في Google Drive الخاص بك.',
       home: 'الرئيسية', daily: 'يومي', calendar: 'التقويم', schools: 'المدارس والمؤسسات', events: 'المحاضرات والفعاليات',
-      payments: 'المدفوعات', documents: 'المستندات', media: 'الصور والفيديوهات', designs: 'חשבוניות / קבלות', reports: 'التقارير', settings: 'الإعدادات',
+      payments: 'المدفوعات', documents: 'المستندات', media: 'الصور والفيديوهات', designs: 'التصاميم', reports: 'التقارير', settings: 'الإعدادات',
       designsHint: 'ارفع ملفات PSD وعدّلها مباشرةً في المتصفح', newDesign: 'تصميم جديد', uploadPsd: 'رفع ملف PSD', openEditor: 'فتح المحرر', editDesign: 'تعديل التصميم', exportPng: 'تصدير PNG', exportJpg: 'تصدير JPG', designName: 'اسم التصميم', noDesigns: 'لا يوجد تصاميم بعد', addDesign: 'إضافة تصميم', designNote: 'يُفتح التصميم في محرر Photopea المجاني داخل المتصفح.',
       greeting: 'يومك موفق ومثمر وسعيد، مستر رامي 😇', today: 'اليوم', add: 'إضافة', newEvent: 'إضافة محاضرة 📚', newSimpleEvent: 'إضافة حدث ➕', simpleEventName: 'اسم الحدث', simpleEventAdded: 'تمت إضافة الحدث', simpleEventUpdated: 'تم تحديث الحدث', simpleEventRequired: 'يرجى إدخال اسم الحدث والتاريخ والساعة.', addSchool: 'إضافة مدرسة', addTask: 'إضافة مهمة', addNote: 'إضافة ملاحظة',
       viewCalendar: 'عرض التقويم', routine: 'برنامج اليوم', upcoming: 'المحاضرات القادمة', viewAll: 'عرض الكل',
@@ -52,7 +52,7 @@
       password: 'Password', enter: 'Enter', logout: 'Log out', badPassword: 'Wrong password.', noPassword: 'Add APP_PASSWORD (at least 12 characters) in Apps Script.', oldCopy: 'Old data on this device', moveOld: 'Move to Drive', moveOldQuestion: 'Old data was found on this device. Move it to Google Drive?', replaceQuestion: 'This replaces the app data in Drive with the old data. Continue?', deleteOldQuestion: 'Permanently delete the old copy on this device? Check first that everything is in Drive.',
       app: 'My World', appSub: 'RAMI’S ORGANISER', private: 'Your data and files are saved in your Google Drive.',
       home: 'Home', daily: 'Daily', calendar: 'Calendar', schools: 'Schools & institutions', events: 'Lectures & Activities',
-      payments: 'Payments', documents: 'Documents', media: 'Photos & Videos', designs: 'חשבוניות / קבלות', reports: 'Reports', settings: 'Settings',
+      payments: 'Payments', documents: 'Documents', media: 'Photos & Videos', designs: 'التصاميم', reports: 'Reports', settings: 'Settings',
       designsHint: 'Upload PSD files and edit them directly in your browser', newDesign: 'New design', uploadPsd: 'Upload PSD', openEditor: 'Open editor', editDesign: 'Edit design', exportPng: 'Export PNG', exportJpg: 'Export JPG', designName: 'Design name', noDesigns: 'No designs yet', addDesign: 'Add design', designNote: 'Opens in the free Photopea editor inside your browser.',
       greeting: 'Have a productive and happy day, Mr. Rami 😇', today: 'Today', add: 'Add', newEvent: 'Add lecture 📚', newSimpleEvent: 'Add event ➕', simpleEventName: 'Event name', simpleEventAdded: 'Event added', simpleEventUpdated: 'Event updated', simpleEventRequired: 'Please enter an event name, date, and time.', addSchool: 'Add school', addTask: 'Add task',
       viewCalendar: 'View calendar', routine: 'Today’s programme', upcoming: 'Upcoming', viewAll: 'View all',
@@ -94,7 +94,7 @@
     version: 2,
     settings: { lang: 'ar', theme: 'light', textSize: 0 },
     profile: { firstShower: '2026-11-30' },
-    schools: [], events: [], tasks: {}, notes: {}, eyes: {}, showerOverrides: {}, media: [], designs: [],
+    schools: [], events: [], tasks: {}, notes: {}, eyes: {}, showerOverrides: {}, media: [], designs: [], quoteDrafts: null,
   });
 
   function hydrate(input) {
@@ -107,6 +107,7 @@
     output.profile.firstShower = '2026-11-30';
     ['schools', 'events', 'media', 'designs'].forEach((key) => { output[key] = Array.isArray(safe[key]) ? safe[key] : []; });
     ['tasks', 'notes', 'eyes', 'showerOverrides'].forEach((key) => { output[key] = safe[key] && typeof safe[key] === 'object' ? safe[key] : {}; });
+    output.quoteDrafts = safe.quoteDrafts && typeof safe.quoteDrafts === 'object' ? safe.quoteDrafts : null;
     output.schools = output.schools.map((school) => ({ country: school.country || school.town || '', contact: '', phone: '', teacher: '', teacherPhone: '', ...school }));
     output.events = output.events.map((event) => ({
       docs: [], paid: false, status: 'scheduled', quantity: 1, provider: 'national', type: 'lecture', stage: 'elementary', ...event,
@@ -125,7 +126,7 @@
     view: 'home',
     day: ymd(new Date()), selectedDate: ymd(new Date()), calendarMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     calendarMode: 'month', eventFilter: { query: '', stage: '', paid: '', provider: '', country: '' }, paymentFilter: { query: '', state: '', country: '' }, paymentSort: 'newest', reportSort: 'newest', docFilter: { query: '', type: '', country: '' }, reportFilter: { year: '', month: '', date: '', paid: '' }, mediaEventId: '', mediaFilter: { query: '', stage: '', country: '', provider: '' }, docSchoolId: '',
-    modal: null, mobileMore: false, schoolFilter: { query: '', stage: '', paid: '' }, schoolSort: 'alpha', eventSort: 'date', designEditorId: '',
+    modal: null, mobileMore: false, schoolFilter: { query: '', stage: '', paid: '' }, schoolSort: 'alpha', eventSort: 'date', designEditorId: '', quoteSelectedLayer: 'toName',
     schoolPage: 0, eventPage: 0, paymentPage: 0, docPage: 0, reportPage: 0,
   };
   const PAGE_SIZE = 10;
@@ -1006,7 +1007,19 @@
     if (action === 'set-eye') { const eyeState = button.dataset.value; data.eyes[today()] = eyeState; commit(eyeState === 'happy' ? t('eyesHappyReaction') : t('eyesTiredReaction')); return; }
     if (action === 'day-shift') { state.day = shiftDate(state.day, Number(button.dataset.step)); render(); return; }
     if (action === 'month-shift') { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + Number(button.dataset.step), 1); render(); return; }
-    if (action === 'inv-type') { state.invType = button.dataset.type === 'invoice' ? 'invoice' : 'receipt'; render(); return; }
+    if (action === 'inv-type') { const t3 = button.dataset.type; state.invType = t3 === 'invoice' ? 'invoice' : t3 === 'quote' ? 'quote' : 'receipt'; render(); return; }
+    if (action === 'quote-select-layer') { state.quoteSelectedLayer = button.dataset.layer || 'toName'; render(); return; }
+    if (action === 'quote-reset-layout') { invLoad().quote.layers = quoteLayerCopy(); invSave(); render(); return; }
+    if (action === 'quote-reset-style') {
+      /* reset style properties only — x/y/w positions stay as defined in QUOTE_LAYERS */
+      const ql = invLoad().quote.layers || {};
+      Object.keys(QUOTE_LAYERS).forEach((k) => {
+        if (ql[k]) { const def = QUOTE_LAYERS[k]; ql[k] = { ...def }; }
+      });
+      invLoad().quote.layers = ql;
+      invSave(); render(); return;
+    }
+    if (action === 'quote-save') { invSave(); notify(data.settings.lang === 'ar' ? 'تم حفظ عرض السعر' : 'Quote saved'); return; }
     if (action === 'inv-add-row') {
       const draft = invDraft();
       draft.rows.push(Object.fromEntries(Object.keys(draft.rows[0] || {}).map((k) => [k, ''])));
@@ -1020,13 +1033,14 @@
       if (!draft.rows.length) draft.rows.push(Object.fromEntries(Object.keys((invType() === 'receipt' ? emptyReceipt() : emptyInvoice()).rows[0]).map((k) => [k, ''])));
       invSave(); render(); return;
     }
-    if (action === 'inv-reset') { if (confirm(data.settings.lang === 'ar' ? 'مسح كل الحقول؟' : 'Clear all fields?')) { invLoad()[invType()] = invType() === 'receipt' ? emptyReceipt() : emptyInvoice(); invSave(); render(); } return; }
+    if (action === 'inv-reset') { if (confirm(data.settings.lang === 'ar' ? 'مسح كل الحقول؟' : 'Clear all fields?')) { invLoad()[invType()] = invType() === 'receipt' ? emptyReceipt() : invType() === 'quote' ? emptyQuote() : emptyInvoice(); invSave(); render(); } return; }
     if (action === 'inv-png' || action === 'inv-pdf') {
-      const canvas = document.getElementById('inv-canvas');
+      const canvas = invType() === 'quote' ? document.createElement('canvas') : document.getElementById('inv-canvas');
       if (!canvas) return;
-      drawDoc(canvas, invType(), invDraft());
+      if (invType() === 'quote') drawQuote(canvas, invDraft());
+      else drawDoc(canvas, invType(), invDraft());
       if (action === 'inv-png') canvas.toBlob((blob) => invDownload(blob, invFileName('png')), 'image/png');
-      else invDownload(invPdf(canvas), invFileName('pdf'));
+      else invDownload(invPdf(canvas, invType() === 'quote'), invFileName('pdf'));
       return;
     }
     if (action === 'calendar-shift') {
@@ -1527,12 +1541,169 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((list) => list.forEach((item) => item.unregister())).catch(() => {});
     /* ══════════════════════════════════════════════
-     חשבוניות / קבלות — fillable receipts & invoices
+     التصاميم — fillable receipts, invoices & quotes
      ══════════════════════════════════════════════ */
   const INV_KEY = 'rami-invoice-drafts-v1';
   const INV_FIXED = { name: 'גדבאן ראמי', address: 'אבו סנאן 2490500 ת.ד. 965', mobile: 'נייד: 052-4244577', vat: "ע.פ. מס' 037435450", original: 'מקור' };
   const emptyReceipt = () => ({ number: '', date: today(), from: '', address: '', forWhat: '', cash: '', rows: [{ check: '', bank: '', due: '', amount: '' }], total: '', words: '' });
   const emptyInvoice = () => ({ number: '', date: today(), to: '', vatId: '', address: '', idNo: '', rows: [{ qty: '', details: '', price: '', amount: '' }], total: '' });
+
+  /* ── הצעת מחיר default data ── */
+  const QUOTE_TYPES = ['lecture', 'lecture_activity_secondary', 'lecture_activity_elementary'];
+  const QUOTE_TEMPLATES = {
+    lecture: {
+      nameHe: 'הצעת מחיר — הרצאה בלבד',
+      nameAr: 'عرض سعر — محاضرة فقط',
+      intro: 'בזה אני מתכבד לשלוח לך הצעת מחיר ל"הרצאות ופעילויות היסח הדעת"\nעבור בתי ספר חט"ב בירוני בנושא זהירות בדרכים..',
+      durationLabel: 'משך ההרצאה 45 דקות',
+      activityLabel: '',
+      prices: [
+        { label: 'מחיר הרצאה אחת אחרי הנחה', suffix: 'הינו 1750 ש״ח כולל מע״מ.' },
+        { label: 'מחיר שתי הרצאות אחרי הנחה', suffix: 'הינו 2750 ש״ח כולל מע״מ.' },
+      ],
+      activityPrices: [],
+      goal: 'מטרת ההרצאה: לטפח את החשיבה וההבנה (בקרב ילדים משתמשי אופניים ונהגים ,צעירים בעיקר) לסכנות הדרך ולעורר בהם הבנה לחשיבות הנהיגה האחראית בהתאם לכללי וחוקי התעבורה שיבטיחו לכולנו (משתמשי הדרך) חיים מהנים ובטוחים !!',
+    },
+    lecture_activity_secondary: {
+      nameHe: 'הצעת מחיר — הרצאה + פעילות (תיכון/על יסודי)',
+      nameAr: 'عرض سعر — محاضرة وفعالية (ثانوي/إعدادي)',
+      intro: 'בזה אני מתכבד לשלוח לך הצעת מחיר ל"הרצאות ופעילויות היסח הדעת"\nעבור בתי ספר חט"ב בירוני בנושא זהירות בדרכים..',
+      durationLabel: 'משך ההרצאה 45 דקות',
+      activityLabel: 'משך ההרצאה + פעילות 90 דקות',
+      prices: [
+        { label: 'מחיר הרצאה אחת אחרי הנחה', suffix: 'הינו 1750 ש״ח כולל מע״מ.' },
+        { label: 'מחיר שתי הרצאות אחרי הנחה', suffix: 'הינו 2750 ש״ח כולל מע״מ.' },
+      ],
+      activityPrices: [
+        { label: 'מחיר הרצאה אחת + פעילות משקפי היסח הדעת', suffix: '2500 ש״ח כולל מע״מ.' },
+        { label: 'מחיר שתי הרצאות + 2 פעילויות משקפי היסח הדעת', suffix: '4250 ש״ח כולל מע״מ.' },
+        { label: 'מחיר שלוש הרצאות + 3 פעילויות משקפי היסח הדעת', suffix: '5000 ש״ח כולל מע״מ.' },
+      ],
+      goal: 'מטרת ההרצאה: לטפח את החשיבה וההבנה (בקרב ילדים משתמשי אופניים ונהגים ,צעירים בעיקר) לסכנות הדרך ולעורר בהם הבנה לחשיבות הנהיגה האחראית בהתאם לכללי וחוקי התעבורה שיבטיחו לכולנו (משתמשי הדרך) חיים מהנים ובטוחים !!',
+    },
+    lecture_activity_elementary: {
+      nameHe: 'הצעת מחיר — הרצאה + פעילות (יסודי)',
+      nameAr: 'عرض سعر — محاضرة وفعالية (ابتدائي)',
+      intro: 'בזה אני מתכבד לשלוח לך הצעת מחיר ל"הרצאות ופעילויות היסח הדעת"\nעבור בתי ספר יסודי בנושא זהירות בדרכים..',
+      durationLabel: 'משך ההרצאה שעת לימוד',
+      activityLabel: '',
+      prices: [
+        { label: 'מחיר 4 הרצאות אחרי הנחה', suffix: 'הינו 8000 ש״ח כולל מע״מ.' },
+      ],
+      activityPrices: [],
+      goal: 'מטרת ההרצאה: לטפח את החשיבה וההבנה (בקרב ילדים משתמשי אופניים ונהגים ,צעירים בעיקר) לסכנות הדרך ולעורר בהם הבנה לחשיבות הנהיגה האחראית בהתאם לכללי וחוקי התעבורה שיבטיחו לכולנו (משתמשי הדרך) חיים מהנים ובטוחים !!',
+    },
+  };
+
+  const QUOTE_CANVAS = { width: 794, height: 1123 };
+  /*
+   * DYNAMIC LAYOUT — y positions are computed at render time based on actual
+   * text height + fixed pixel gaps. x, w are % of canvas width.
+   *
+   * Gaps (px) between fields:
+   *  date → toName        : 10.1px
+   *  toName → salutation  : 3.4px
+   *  salutation → intro   : 10.1px
+   *  intro → durationLabel: 7.7px
+   *  durationLabel → prices.0: 7.4px
+   *  prices.0 → activity  : 10.6px
+   *  activity → activityDetail: 3.4px
+   *  activityDetail → closing: 13.2px
+   *
+   * date anchors at y=24.3% (fixed to template header).
+   */
+  /* gaps in px between consecutive fields */
+  const QUOTE_GAPS = {
+    date_toName:              10.1,
+    toName_salutation:         3.4,
+    salutation_intro:         10.1,
+    intro_durationLabel:       5.7,
+    durationLabel_prices0:    10.4,
+    prices0_activity:         18.0,
+    activity_activityDetail:  12.0,
+    activityDetail_closing:   13.2,
+  };
+  const QUOTE_LAYERS = {
+    date:              { label: 'תאריך',        x: 68,  y: 24.3, w: 28,  size: 17, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    toName:            { label: 'לכבוד — שם',   x: 55,  y: 0,    w: 41,  size: 18, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    salutation:        { label: 'פתיחה',        x: 55,  y: 0,    w: 41,  size: 16, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    intro:             { label: 'פסקת הקדמה',   x:  8,  y: 0,    w: 88,  size: 15, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    durationLabel:     { label: 'משך הרצאה',    x: 55,  y: 0,    w: 41,  size: 16, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    'prices.0':        { label: 'מחיר 1',       x:  8,  y: 0,    w: 88,  size: 16, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    activity:          { label: 'פעילות',       x:  8,  y: 0,    w: 88,  size: 16, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    activityDetail:    { label: 'פירוט פעילות', x:  8,  y: 0,    w: 88,  size: 15, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    closing:           { label: 'שורת סיום',    x:  8,  y: 0,    w: 88,  size: 14, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+  };
+  /*
+   * computeQuotePositions — returns a map {key → yPx} for every active layer.
+   * ctx may be null (for the HTML preview); in that case we estimate line height
+   * from font size without measuring text width.
+   */
+  function computeQuotePositions(d, ctx, pageW, pageH) {
+    const style = (key) => quoteStyle(d, key);
+    const content = (key) => quoteText(d, key);
+    /* measure rendered height of a field in px */
+    function fieldHeightPx(key) {
+      const st = style(key);
+      const size = Number(st.size) || 16;
+      const lh = size * 1.24;
+      const text = content(key);
+      if (!text) return 0;
+      let totalLines = 0;
+      const fieldW = pageW * Number(st.w) / 100;
+      String(text).split('\n').forEach((sourceLine) => {
+        if (ctx) {
+          ctx.font = String(st.weight || '400') + ' ' + size + 'px ' + (st.family || 'Arial, sans-serif');
+          const words = sourceLine.split(/\s+/).filter(Boolean);
+          if (!words.length) { totalLines++; return; }
+          let line = '';
+          let wrapped = 0;
+          words.forEach((word) => {
+            const next = line ? line + ' ' + word : word;
+            if (ctx.measureText(next).width > fieldW && line) { wrapped++; line = word; } else line = next;
+          });
+          totalLines += wrapped + 1;
+        } else {
+          /* rough estimate: ~12px per char at size 16, proportional */
+          const charsPerLine = Math.max(1, Math.floor(fieldW / (size * 0.6)));
+          totalLines += Math.max(1, Math.ceil(sourceLine.length / charsPerLine));
+        }
+      });
+      return totalLines * lh;
+    }
+    const G = QUOTE_GAPS;
+    const pos = {};
+    /* date is fixed to template */
+    pos['date'] = pageH * 24.3 / 100;
+    pos['toName']        = pos['date']         + fieldHeightPx('date')         + G.date_toName;
+    pos['salutation']    = pos['toName']        + fieldHeightPx('toName')       + G.toName_salutation;
+    pos['intro']         = pos['salutation']    + fieldHeightPx('salutation')   + G.salutation_intro;
+    pos['durationLabel'] = pos['intro']         + fieldHeightPx('intro')        + G.intro_durationLabel;
+    pos['prices.0']      = pos['durationLabel'] + fieldHeightPx('durationLabel')+ G.durationLabel_prices0;
+    pos['activity']      = pos['prices.0']      + fieldHeightPx('prices.0')     + G.prices0_activity;
+    pos['activityDetail']= pos['activity']      + fieldHeightPx('activity')     + G.activity_activityDetail;
+    pos['closing']       = pos['activityDetail']+ fieldHeightPx('activityDetail')+ G.activityDetail_closing;
+    return pos;
+  }
+  const quoteLayerCopy = () => Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value }]));
+  const quoteTemplateImage = new Image();
+  quoteTemplateImage.src = 'quotation-template.png';
+
+  const emptyQuote = () => ({
+    quoteType: 'lecture_activity_secondary',
+    date: today(),
+    toName: '',           /* לכבוד — recipient name */
+    salutation: 'א.ג.ל.\nשלום רב',
+    intro: QUOTE_TEMPLATES['lecture_activity_secondary'].intro,
+    durationLabel: QUOTE_TEMPLATES['lecture_activity_secondary'].durationLabel,
+    prices: QUOTE_TEMPLATES['lecture_activity_secondary'].prices.map(p => ({ ...p })),
+    activity: '',
+    activityDetail: '',
+    goal: QUOTE_TEMPLATES['lecture_activity_secondary'].goal,
+    closing: 'תוכנית והסבר מפורט על ההרצאה מצורף בדף אחר עם ההצעה..',
+    layers: quoteLayerCopy(),
+  });
+
   let invDrafts = null;
   const stampImg = new Image();
   stampImg.onload = () => drawInv();
@@ -1541,18 +1712,33 @@
   function invLoad() {
     if (invDrafts) return invDrafts;
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(INV_KEY) || 'null'); } catch {}
-    invDrafts = { receipt: Object.assign(emptyReceipt(), saved && saved.receipt), invoice: Object.assign(emptyInvoice(), saved && saved.invoice) };
+    try { saved = data.quoteDrafts || JSON.parse(localStorage.getItem(INV_KEY) || 'null'); } catch {}
+    const savedQuote = saved && saved.quote ? saved.quote : {};
+    const baseQuote = emptyQuote();
+    invDrafts = {
+      receipt: Object.assign(emptyReceipt(), saved && saved.receipt),
+      invoice: Object.assign(emptyInvoice(), saved && saved.invoice),
+      quote: { ...baseQuote, ...savedQuote,
+        prices: (savedQuote.prices || baseQuote.prices).map(p => ({ ...p })),
+        layers: Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value, ...(savedQuote.layers?.[key] || {}) }])),
+      },
+    };
     /* keep only filled rows (at least one) so old drafts do not show many blank rows */
-    Object.values(invDrafts).forEach((draft) => {
+    ['receipt', 'invoice'].forEach((key) => {
+      const draft = invDrafts[key];
       if (!Array.isArray(draft.rows)) draft.rows = [];
       while (draft.rows.length > 1 && Object.values(draft.rows[draft.rows.length - 1]).every((v) => v === '')) draft.rows.pop();
-      if (!draft.rows.length) draft.rows.push(Object.fromEntries(Object.keys((invDrafts.receipt === draft ? emptyReceipt() : emptyInvoice()).rows[0]).map((k) => [k, ''])));
+      if (!draft.rows.length) draft.rows.push(Object.fromEntries(Object.keys((key === 'receipt' ? emptyReceipt() : emptyInvoice()).rows[0]).map((k) => [k, ''])));
     });
     return invDrafts;
   }
-  function invSave() { try { localStorage.setItem(INV_KEY, JSON.stringify(invLoad())); } catch {} }
-  function invType() { return state.invType === 'receipt' ? 'receipt' : 'invoice'; }
+  function invSave() {
+    const drafts = invLoad();
+    try { localStorage.setItem(INV_KEY, JSON.stringify(drafts)); } catch {}
+    data.quoteDrafts = drafts;
+    save();
+  }
+  function invType() { return state.invType === 'receipt' ? 'receipt' : state.invType === 'quote' ? 'quote' : 'invoice'; }
   function invDraft() { return invLoad()[invType()]; }
   function setPath(obj, path, value) {
     const keys = path.split('.');
@@ -1578,6 +1764,149 @@
     return `<div class="field ${opts.cls || ''}"><label>${esc(label)}</label><input dir="${ltr ? 'ltr' : 'rtl'}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.num ? 'inputmode="decimal"' : ''} data-f="${path}" value="${esc(value ?? '')}" placeholder="${esc(opts.ph || '')}"></div>`;
   }
 
+  function quoteTypeSelect(d) {
+    return `<div class="field"><label>סוג ההצעה</label><select data-f="quoteType" dir="rtl">
+      <option value="lecture" ${d.quoteType === 'lecture' ? 'selected' : ''}>הרצאה בלבד</option>
+      <option value="lecture_activity_secondary" ${d.quoteType === 'lecture_activity_secondary' ? 'selected' : ''}>הרצאה + פעילות — חטיבה / תיכון</option>
+      <option value="lecture_activity_elementary" ${d.quoteType === 'lecture_activity_elementary' ? 'selected' : ''}>הרצאה + פעילות — יסודי</option>
+    </select></div>`;
+  }
+
+  function quotePriceRows(d) {
+    const rows = d.prices.map((p, i) => `
+      <div class="inv-row" style="border:1px solid #ccc;padding:8px;margin-bottom:6px;border-radius:6px">
+        <b style="display:block;margin-bottom:4px;font-size:13px;color:#555">שורת מחיר ${i + 1}</b>
+        <div class="inv-grid">
+          <div class="field"><label>תיאור</label><textarea dir="rtl" rows="2" data-qf="prices.${i}.label" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(p.label || '')}</textarea></div>
+          <div class="field"><label>סיומת / מחיר</label><textarea dir="rtl" rows="2" data-qf="prices.${i}.suffix" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(p.suffix || '')}</textarea></div>
+        </div>
+      </div>`).join('');
+    return rows;
+  }
+
+  function quoteActivityPriceRows(d) {
+    if (!d.activityPrices || !d.activityPrices.length) return '';
+    const rows = d.activityPrices.map((p, i) => `
+      <div class="inv-row" style="border:1px solid #ccc;padding:8px;margin-bottom:6px;border-radius:6px">
+        <b style="display:block;margin-bottom:4px;font-size:13px;color:#555">פעילות + מחיר ${i + 1}</b>
+        <div class="inv-grid">
+          <div class="field"><label>תיאור</label><textarea dir="rtl" rows="2" data-qf="activityPrices.${i}.label" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(p.label || '')}</textarea></div>
+          <div class="field"><label>סיומת / מחיר</label><textarea dir="rtl" rows="2" data-qf="activityPrices.${i}.suffix" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(p.suffix || '')}</textarea></div>
+        </div>
+      </div>`).join('');
+    return `<div style="margin-top:10px"><b style="font-size:14px">מחירי פעילות:</b>${rows}</div>`;
+  }
+
+  function quoteFields(d) {
+    return `
+      <div class="inv-grid">
+        <div class="field"><label>תאריך</label><input dir="ltr" type="date" data-qf="date" value="${esc(d.date)}"></div>
+        <div class="field"><label>לכבוד (שם)</label><textarea dir="rtl" rows="2" data-qf="toName" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.toName || '')}</textarea></div>
+      </div>
+      <div class="field"><label>פתיחה</label><textarea dir="rtl" rows="2" data-qf="salutation" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.salutation || '')}</textarea></div>
+      <div class="field"><label>פסקת הקדמה</label><textarea dir="rtl" rows="4" data-qf="intro" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.intro || '')}</textarea></div>
+      <div class="field"><label>משך הרצאה</label><input dir="rtl" data-qf="durationLabel" value="${esc(d.durationLabel || '')}"></div>
+      <div style="margin-top:10px"><b style="font-size:14px">שורות מחיר:</b>${quotePriceRows(d)}</div>
+      <div class="field" style="margin-top:10px"><label>פעילות</label><textarea dir="rtl" rows="2" data-qf="activity" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.activity || '')}</textarea></div>
+      <div class="field"><label>פירוט פעילות</label><textarea dir="rtl" rows="3" data-qf="activityDetail" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.activityDetail || '')}</textarea></div>
+      <div class="field" style="margin-top:10px"><label>סגירה / הצעה מצורפת</label><textarea dir="rtl" rows="2" data-qf="closing" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.closing || '')}</textarea></div>
+      <div class="field"><label>מטרת ההרצאה (קבוע)</label><textarea dir="rtl" rows="4" data-qf="goal" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px;background:#f7f7f7" readonly>${esc(d.goal || '')}</textarea></div>
+    `;
+  }
+
+
+  const quotePricePath = /^(prices|activityPrices)\.(\d+)$/;
+  function quoteText(d, key) {
+    if (key === 'date') return invDate(d.date);
+    const price = quotePricePath.exec(key);
+    if (price) {
+      const item = d[price[1]]?.[Number(price[2])];
+      return item?.text ?? [item?.label, item?.suffix].filter(Boolean).join(' ');
+    }
+    return String(d[key] || '');
+  }
+  function setQuoteText(d, key, value) {
+    if (key === 'date') { d.date = value; return; }
+    const price = quotePricePath.exec(key);
+    if (price) {
+      const item = d[price[1]]?.[Number(price[2])];
+      if (item) item.text = value;
+      return;
+    }
+    d[key] = value;
+  }
+  function quoteLayerKeys(d) {
+    return Object.keys(QUOTE_LAYERS).filter((key) => {
+      const match = quotePricePath.exec(key);
+      return !match || Boolean(d[match[1]]?.[Number(match[2])]);
+    });
+  }
+  function quoteStyle(d, key) {
+    d.layers = d.layers || quoteLayerCopy();
+    const def = QUOTE_LAYERS[key];
+    const saved = d.layers[key] || {};
+    /* x, y, w are always locked to the template defaults — never user-overridable */
+    d.layers[key] = {
+      ...def,
+      /* allow only style overrides */
+      size:   saved.size   || def.size,
+      color:  saved.color  || def.color,
+      weight: saved.weight || def.weight,
+      align:  saved.align  || def.align,
+      family: saved.family || def.family,
+      /* locked */
+      x: def.x, y: def.y, w: def.w,
+    };
+    return d.layers[key];
+  }
+  function quoteEditorFields(d) {
+    const keys = quoteLayerKeys(d);
+    if (!keys.includes(state.quoteSelectedLayer)) state.quoteSelectedLayer = 'toName';
+    const key = state.quoteSelectedLayer;
+    const style = quoteStyle(d, key);
+    const selector = keys.map((item) => '<button class="quote-layer-choice ' + (item === key ? 'active' : '') + '" type="button" data-action="quote-select-layer" data-layer="' + esc(item) + '">' + esc(QUOTE_LAYERS[item].label) + '</button>').join('');
+    const textField = '<div class="field"><label>טקסט — ניתן לערוך גם ישירות בתבנית</label><textarea dir="rtl" rows="4" data-quote-content>' + esc(quoteText(d, key)) + '</textarea></div>';
+    /* Style controls only — position/size are LOCKED to match the printed template */
+    const positioning = '<div class="quote-control-grid">' +
+      '<div class="field"><label>גודל גופן</label><input dir="ltr" type="number" min="8" max="42" step="1" data-quote-style="size" value="' + esc(style.size) + '"></div>' +
+      '<div class="field"><label>צבע</label><input type="color" data-quote-style="color" value="' + esc(style.color) + '"></div>' +
+      '<div class="field"><label>יישור</label><select data-quote-style="align"><option value="right" ' + (style.align === 'right' ? 'selected' : '') + '>ימין</option><option value="center" ' + (style.align === 'center' ? 'selected' : '') + '>מרכז</option><option value="left" ' + (style.align === 'left' ? 'selected' : '') + '>שמאל</option></select></div>' +
+      '<div class="field"><label>משקל</label><select data-quote-style="weight"><option value="400" ' + (String(style.weight) === '400' ? 'selected' : '') + '>רגיל</option><option value="700" ' + (String(style.weight) === '700' ? 'selected' : '') + '>מודגש</option></select></div>' +
+      '<div class="field" style="grid-column:1/-1"><label>גופן</label><select data-quote-style="family">' +
+        '<option value="Noto Sans Hebrew, Arial, sans-serif" ' + (style.family === 'Noto Sans Hebrew, Arial, sans-serif' ? 'selected' : '') + '>Noto Sans Hebrew</option>' +
+        '<option value="Arial, sans-serif" ' + (style.family === 'Arial, sans-serif' ? 'selected' : '') + '>Arial</option>' +
+        '<option value="Noto Sans Arabic, Arial, sans-serif" ' + (style.family === 'Noto Sans Arabic, Arial, sans-serif' ? 'selected' : '') + '>Noto Sans Arabic</option>' +
+        '<option value="Plus Jakarta Sans, Arial, sans-serif" ' + (style.family === 'Plus Jakarta Sans, Arial, sans-serif' ? 'selected' : '') + '>Plus Jakarta Sans</option>' +
+        '<option value="Georgia, serif" ' + (style.family === 'Georgia, serif' ? 'selected' : '') + '>Georgia (serif)</option>' +
+        '<option value="\'Times New Roman\', Times, serif" ' + (style.family === "'Times New Roman', Times, serif" ? 'selected' : '') + '>Times New Roman</option>' +
+        '<option value="Courier New, Courier, monospace" ' + (style.family === 'Courier New, Courier, monospace' ? 'selected' : '') + '>Courier New</option>' +
+        '<option value="Trebuchet MS, sans-serif" ' + (style.family === 'Trebuchet MS, sans-serif' ? 'selected' : '') + '>Trebuchet MS</option>' +
+        '<option value="Verdana, sans-serif" ' + (style.family === 'Verdana, sans-serif' ? 'selected' : '') + '>Verdana</option>' +
+        '<option value="Tahoma, sans-serif" ' + (style.family === 'Tahoma, sans-serif' ? 'selected' : '') + '>Tahoma</option>' +
+      '</select></div>' +
+      '</div>';
+    return '<p class="quote-save-note">השינויים נשמרים אוטומטית ונפתחים מחדש גם במכשירים המחוברים לאותו חשבון.</p>' +
+      '<div class="quote-layer-list" aria-label="שדות להצעת מחיר">' + selector + '</div>' + textField + positioning +
+      '<div class="quote-editor-actions"><button class="btn secondary" type="button" data-action="quote-reset-style">איפוס עיצוב</button><button class="btn" type="button" data-action="quote-save">שמירה</button></div>';
+  }
+  function quoteStage(d) {
+    /* positions are computed without a canvas ctx — estimated from text length */
+    const positions = computeQuotePositions(d, null, QUOTE_CANVAS.width, QUOTE_CANVAS.height);
+    const pageH = QUOTE_CANVAS.height;
+    /* no white masks — layers render directly over the template */
+    const maskHtml = '';
+    const layers = quoteLayerKeys(d).map((key) => {
+      const style = quoteStyle(d, key);
+      const selected = key === state.quoteSelectedLayer ? ' selected' : '';
+      /* use dynamic y (as %) for positioning */
+      const yPct = positions[key] !== undefined
+        ? (positions[key] / pageH * 100).toFixed(3)
+        : style.y;
+      return '<div class="quote-layer' + selected + '" data-quote-layer="' + esc(key) + '" style="left:' + esc(style.x) + '%;top:' + yPct + '%;width:' + esc(style.w) + '%;--quote-size:' + esc(style.size) + ';--quote-color:' + esc(style.color) + ';--quote-weight:' + esc(style.weight) + ';--quote-family:' + esc(style.family) + ';text-align:' + esc(style.align) + '">' +
+        '<div class="quote-layer-text" contenteditable="true" role="textbox" aria-multiline="true" dir="rtl" data-quote-text="' + esc(key) + '">' + esc(quoteText(d, key)) + '</div></div>';
+    }).join('');
+    return '<div class="quote-stage-wrap"><div class="quote-stage" id="quote-stage" aria-label="הצעת מחיר ניתנת לעריכה">' + maskHtml + layers + '</div></div>';
+  }
   function invoicesPage() {
     const arabic = data.settings.lang === 'ar';
     const type = invType();
@@ -1590,40 +1919,164 @@
         ${d.rows.map((r, i) => `<div class="inv-row"><b class="inv-row-title">${i + 1}</b><button class="inv-del" type="button" data-action="inv-del-row" data-i="${i}" aria-label="×">×</button><div class="inv-grid">${invField("מס' שיק", `rows.${i}.check`, r.check, { num: true })}${invField('בנק', `rows.${i}.bank`, r.bank)}${invField('ז"פ', `rows.${i}.due`, r.due, { type: 'date' })}${invField('סכום', `rows.${i}.amount`, r.amount, { num: true })}</div></div>`).join('')}
         <button class="btn secondary" type="button" data-action="inv-add-row">＋ ${arabic ? 'إضافة سطر' : 'Add row'}</button>
         <div class="inv-grid">${invField('סה"כ', 'total', d.total, { num: true, ph: arabic ? 'تلقائي' : 'Auto' })}${invField('במילים', 'words', d.words)}</div>`;
-    } else {
+    } else if (type === 'invoice') {
       fields = `<div class="inv-grid">${invField("חשבון מס'", 'number', d.number, { num: true })}${invField('תאריך', 'date', d.date, { type: 'date' })}</div>
         <div class="inv-grid">${invField('לכבוד', 'to', d.to)}${invField('ת.ז./ח.פ', 'vatId', d.vatId, { num: true })}</div>
         <div class="inv-grid">${invField('כתובת', 'address', d.address)}${invField('ת.ז.', 'idNo', d.idNo, { num: true })}</div>
         ${d.rows.map((r, i) => `<div class="inv-row"><b class="inv-row-title">${i + 1}</b><button class="inv-del" type="button" data-action="inv-del-row" data-i="${i}" aria-label="×">×</button><div class="inv-grid three">${invField('פרטים', `rows.${i}.details`, r.details, { cls: 'inv-wide' })}${invField('כמות', `rows.${i}.qty`, r.qty, { num: true })}${invField("מחיר יחי'", `rows.${i}.price`, r.price, { num: true })}${invField('סכום', `rows.${i}.amount`, r.amount, { num: true, ph: arabic ? 'تلقائي' : 'Auto' })}</div></div>`).join('')}
         <button class="btn secondary" type="button" data-action="inv-add-row">＋ ${arabic ? 'إضافة سطر' : 'Add row'}</button>
         <div class="inv-grid">${invField('סה"כ', 'total', d.total, { num: true, ph: arabic ? 'تلقائي' : 'Auto' })}</div>`;
+    } else {
+      fields = quoteEditorFields(d);
     }
     setTimeout(initInvoice, 0);
-    return `<div class="page-head"><div><h1>חשבוניות / קבלות 🧾</h1><p class="page-subtitle">${arabic ? 'املأ الحقول ثم نزّل الملف بنفس شكل الورقة' : 'Fill in the fields, then download the document'}</p></div></div>
-      <div class="segment inv-tabs"><button class="${type === 'receipt' ? 'active' : ''}" data-action="inv-type" data-type="receipt">קבלה</button><button class="${type === 'invoice' ? 'active' : ''}" data-action="inv-type" data-type="invoice">חשבון</button></div>
-      <div class="inv-layout">
-        <div class="card card-pad inv-form" id="inv-form">${fields}<button class="btn secondary" data-action="inv-reset" style="margin-top:12px">${arabic ? 'مسح الحقول' : 'Clear fields'}</button></div>
-        <div class="card card-pad inv-preview"><canvas id="inv-canvas" aria-label="preview"></canvas>
-          <div class="inv-actions"><button class="btn" data-action="inv-pdf">⬇ PDF</button><button class="btn" data-action="inv-png">⬇ PNG</button></div>
+    return `<div class="page-head"><div><h1>التصاميم 🧾</h1><p class="page-subtitle">${arabic ? 'وصل / فاتورة / عرض سعر' : 'Receipt / Invoice / Quote'}</p></div></div>
+      <div class="segment inv-tabs">
+        <button class="${type === 'receipt' ? 'active' : ''}" data-action="inv-type" data-type="receipt">קבלה</button>
+        <button class="${type === 'invoice' ? 'active' : ''}" data-action="inv-type" data-type="invoice">חשבון</button>
+        <button class="${type === 'quote' ? 'active' : ''}" data-action="inv-type" data-type="quote">הצעת מחיר</button>
+      </div>
+      <div class="inv-layout ${type === 'quote' ? 'quote-layout' : ''}">
+        <div class="card card-pad inv-form" id="inv-form">${fields}${type === 'quote' ? '' : `<button class="btn secondary" data-action="inv-reset" style="margin-top:12px">${arabic ? 'مسح الحقول' : 'Clear fields'}</button>`}
+          <div class="inv-download-bar">
+            <button class="inv-dl-btn inv-dl-pdf" type="button" data-action="inv-pdf">
+              <svg style="pointer-events:none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              ${arabic ? 'تنزيل PDF' : 'Download PDF'}
+            </button>
+            <button class="inv-dl-btn inv-dl-png" type="button" data-action="inv-png">
+              <svg style="pointer-events:none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              ${arabic ? 'تنزيل PNG' : 'Download PNG'}
+            </button>
+          </div>
+        </div>
+        <div class="card card-pad inv-preview ${type === 'quote' ? 'quote-preview' : ''}">${type === 'quote' ? quoteStage(d) : '<canvas id="inv-canvas" aria-label="preview"></canvas>'}
         </div>
       </div>`;
+  }
+
+  function setNestedPath(obj, path, value) {
+    /* supports paths like "prices.0.label" */
+    const keys = path.split('.');
+    let node = obj;
+    for (let i = 0; i < keys.length - 1; i++) {
+      const k = keys[i];
+      if (node[k] === undefined) node[k] = isNaN(Number(keys[i+1])) ? {} : [];
+      node = node[k];
+    }
+    node[keys[keys.length - 1]] = value;
   }
 
   function initInvoice() {
     const form = document.getElementById('inv-form');
     if (!form) return;
+    if (invType() === 'quote') {
+      const updateQuote = (event) => {
+        const target = event.target;
+        const qpath = target.dataset && target.dataset.qf;
+        const styleKey = target.dataset && target.dataset.quoteStyle;
+        if (qpath === 'quoteType') {
+          const tpl = QUOTE_TEMPLATES[target.value] || QUOTE_TEMPLATES.lecture_activity_secondary;
+          const qd = invLoad().quote;
+          qd.quoteType = target.value;
+          qd.intro = tpl.intro;
+          qd.durationLabel = tpl.durationLabel;
+          qd.prices = tpl.prices.map((p) => ({ ...p }));
+          invSave(); render();
+          return;
+        }
+        if (target.hasAttribute('data-quote-content')) {
+          setQuoteText(invLoad().quote, state.quoteSelectedLayer, target.value);
+          invSave(); syncQuoteStage();
+          return;
+        }
+        if (styleKey) {
+          const qd = invLoad().quote;
+          const style = quoteStyle(qd, state.quoteSelectedLayer);
+          style[styleKey] = ['x', 'y', 'w', 'size'].includes(styleKey) ? Number(target.value) : target.value;
+          invSave(); syncQuoteStage();
+        }
+      };
+      form.addEventListener('input', updateQuote);
+      form.addEventListener('change', updateQuote);
+      initQuoteStage();
+      return;
+    }
     form.addEventListener('input', (event) => {
       const path = event.target.dataset && event.target.dataset.f;
-      if (!path) return;
-      setPath(invDraft(), path, event.target.value);
-      invSave();
-      drawInv();
+      const qpath = event.target.dataset && event.target.dataset.qf;
+      if (path) {
+        setPath(invDraft(), path, event.target.value);
+        invSave();
+        drawInv();
+      } else if (qpath) {
+        const qd = invLoad().quote;
+        if (qpath === 'quoteType') {
+          /* switch template */
+          const tpl = QUOTE_TEMPLATES[event.target.value] || QUOTE_TEMPLATES['lecture_activity_secondary'];
+          qd.quoteType = event.target.value;
+          qd.intro = tpl.intro;
+          qd.durationLabel = tpl.durationLabel;
+          qd.prices = tpl.prices.map(p => ({ ...p }));
+          invSave();
+          render();
+        } else {
+          setNestedPath(qd, qpath, event.target.value);
+          invSave();
+          drawInv();
+        }
+      }
     });
     drawInv();
   }
+  function syncQuoteStage() {
+    const d = invLoad().quote;
+    const positions = computeQuotePositions(d, null, QUOTE_CANVAS.width, QUOTE_CANVAS.height);
+    const pageH = QUOTE_CANVAS.height;
+    document.querySelectorAll('[data-quote-layer]').forEach((element) => {
+      const key = element.dataset.quoteLayer;
+      const style = quoteStyle(d, key);
+      const yPct = positions[key] !== undefined
+        ? (positions[key] / pageH * 100).toFixed(3)
+        : style.y;
+      element.style.left = `${style.x}%`; element.style.top = `${yPct}%`; element.style.width = `${style.w}%`;
+      element.style.setProperty('--quote-size', style.size); element.style.setProperty('--quote-color', style.color);
+      element.style.setProperty('--quote-weight', style.weight); element.style.setProperty('--quote-family', style.family);
+      element.style.textAlign = style.align;
+      const content = element.querySelector('[data-quote-text]');
+      if (content && document.activeElement !== content) content.textContent = quoteText(d, key);
+    });
+  }
+  function syncQuoteControls() {
+    const d = invLoad().quote;
+    const style = quoteStyle(d, state.quoteSelectedLayer);
+    document.querySelectorAll('[data-action="quote-select-layer"]').forEach((button) => button.classList.toggle('active', button.dataset.layer === state.quoteSelectedLayer));
+    const content = document.querySelector('[data-quote-content]');
+    if (content) content.value = quoteText(d, state.quoteSelectedLayer);
+    document.querySelectorAll('[data-quote-style]').forEach((control) => { control.value = style[control.dataset.quoteStyle]; });
+  }
+  function initQuoteStage() {
+    const stage = document.getElementById('quote-stage');
+    if (!stage) return;
+    stage.addEventListener('input', (event) => {
+      const text = event.target.closest('[data-quote-text]');
+      if (!text) return;
+      setQuoteText(invLoad().quote, text.dataset.quoteText, text.innerText.replace(/\n+$/, ''));
+      invSave();
+    });
+    stage.addEventListener('click', (event) => {
+      const layer = event.target.closest('[data-quote-layer]');
+      if (!layer) return;
+      state.quoteSelectedLayer = layer.dataset.quoteLayer;
+      stage.querySelectorAll('[data-quote-layer]').forEach((item) => item.classList.toggle('selected', item === layer));
+      syncQuoteControls();
+    });
+    /* drag-to-reposition removed — layout is locked to match the printed template */
+  }
   function drawInv() {
     const canvas = document.getElementById('inv-canvas');
-    if (canvas && state.view === 'designs') drawDoc(canvas, invType(), invDraft());
+    if (!canvas || state.view !== 'designs') return;
+    if (invType() === 'quote') drawQuote(canvas, invDraft());
+    else drawDoc(canvas, invType(), invDraft());
   }
 
   function drawDoc(canvas, type, d) {
@@ -1741,6 +2194,281 @@
     }
   }
 
+  /* ── drawQuote — renders הצעת מחיר matching the printed template ── */
+  function drawQuote(canvas, d) {
+    const scale = 2;
+    const pageW = QUOTE_CANVAS.width;
+    const pageH = QUOTE_CANVAS.height;
+    canvas.width = pageW * scale; canvas.height = pageH * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pageW, pageH);
+    if (quoteTemplateImage.complete && quoteTemplateImage.naturalWidth) ctx.drawImage(quoteTemplateImage, 0, 0, pageW, pageH);
+    /* compute dynamic y positions based on actual text heights + fixed px gaps */
+    const positions = computeQuotePositions(d, ctx, pageW, pageH);
+    /* no white masks — text renders directly over the template */
+    const drawLines = (key) => {
+      const content = quoteText(d, key);
+      if (!content) return;
+      const style = quoteStyle(d, key);
+      const left = pageW * Number(style.x) / 100;
+      const width = pageW * Number(style.w) / 100;
+      const right = left + width;
+      const startY = positions[key] !== undefined ? positions[key] : pageH * Number(style.y) / 100;
+      const size = Number(style.size) || 16;
+      ctx.save();
+      ctx.direction = 'rtl';
+      ctx.font = String(style.weight || '400') + ' ' + size + 'px ' + (style.family || 'Arial, sans-serif');
+      ctx.fillStyle = style.color || '#123463';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = style.align || 'right';
+      const anchor = style.align === 'left' ? left : style.align === 'center' ? left + width / 2 : right;
+      let y = startY;
+      String(content).split('\n').forEach((sourceLine) => {
+        const words = sourceLine.split(/\s+/).filter(Boolean);
+        let line = '';
+        const output = [];
+        words.forEach((word) => {
+          const next = line ? line + ' ' + word : word;
+          if (ctx.measureText(next).width > width && line) { output.push(line); line = word; } else line = next;
+        });
+        if (line || !words.length) output.push(line);
+        output.forEach((lineText) => { ctx.fillText(lineText, anchor, y, width); y += size * 1.24; });
+      });
+      ctx.restore();
+    };
+    quoteLayerKeys(d).forEach(drawLines);
+    return;
+
+    const S = 2;
+    const W = 794; /* A4 width at 96dpi */
+
+    /* ── measure content height first ── */
+    const lineH = 30;
+    const priceLines = (d.prices || []).length;
+    const actLines = (d.activityPrices || []).length;
+    const introLines = (d.intro || '').split('\n').length;
+    const goalLines = Math.ceil(((d.goal || '').length) / 72) + 1;
+    const H = 180 + 60 + introLines * 24 + 32 + (d.durationLabel ? 28 : 0) + (d.activityLabel ? 28 : 0)
+              + 10 + priceLines * lineH + (actLines > 0 ? 10 + actLines * lineH : 0)
+              + 24 + goalLines * 24 + 100 + 100;
+
+    canvas.width = W * S;
+    canvas.height = Math.max(H, 980) * S;
+    const c = canvas.getContext('2d');
+    c.setTransform(S, 0, 0, S, 0, 0);
+
+    /* background */
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, W, canvas.height / S);
+
+    const INK = '#1d1d1d';
+    const DARK = '#3a0a0a';   /* dark maroon for headers */
+    const BODY = '#2b1a0a';   /* body text — slightly warm dark */
+    const FONT = '"Heebo","Arial Hebrew",Arial,sans-serif';
+    const ARABIC = '"Amiri","Traditional Arabic","Arial Hebrew",Arial,sans-serif';
+
+    /* ── helper primitives ── */
+    const txt = (str, x, y, opts = {}) => {
+      if (!str) return;
+      const sz = opts.size || 18;
+      const bold = opts.bold || false;
+      const font = opts.font || FONT;
+      c.font = `${bold ? '700 ' : ''}${sz}px ${font}`;
+      if (opts.maxW) {
+        let s = sz;
+        while (c.measureText(str).width > opts.maxW && s > 9) { s -= 1; c.font = `${bold ? '700 ' : ''}${s}px ${font}`; }
+      }
+      c.fillStyle = opts.color || INK;
+      c.textAlign = opts.align || 'right';
+      c.textBaseline = 'alphabetic';
+      c.fillText(str, x, y);
+    };
+
+    const hline = (y, x1 = 20, x2 = W - 20, w = 1.5) => {
+      c.strokeStyle = DARK; c.lineWidth = w;
+      c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke();
+    };
+
+    /* multi-line RTL text — returns next Y */
+    const multiLine = (str, x, y, opts = {}) => {
+      const lh = opts.lh || 26;
+      (str || '').split('\n').forEach((line) => {
+        txt(line, x, y, opts);
+        y += lh;
+      });
+      return y;
+    };
+
+    /* wrap long single line into multiple lines */
+    const wrapLine = (str, x, y, maxW, opts = {}) => {
+      const lh = opts.lh || 24;
+      const sz = opts.size || 16;
+      const bold = opts.bold || false;
+      const font = opts.font || FONT;
+      c.font = `${bold ? '700 ' : ''}${sz}px ${font}`;
+      const words = str.split(' ');
+      let line = '';
+      let cy = y;
+      words.forEach((word) => {
+        const test = line ? line + ' ' + word : word;
+        if (c.measureText(test).width > maxW && line) {
+          txt(line, x, cy, { ...opts, size: sz, font });
+          line = word;
+          cy += lh;
+        } else {
+          line = test;
+        }
+      });
+      if (line) { txt(line, x, cy, { ...opts, size: sz, font }); cy += lh; }
+      return cy;
+    };
+
+    /* ── HEADER BAND ── */
+    /* Arabic top line */
+    txt('طريق نجاة – سف بحفن، لأننا جميعا نستحق الحياة', W - 20, 38, {
+      size: 20, bold: true, color: DARK, align: 'right', font: ARABIC,
+    });
+
+    /* Hebrew title */
+    txt('חגורת הצלה', 20, 38, { size: 24, bold: true, color: DARK, align: 'left' });
+
+    /* Hebrew subtitle */
+    txt('– נהג בזהירות, כי מגיע לכולנו לחיות!', 115, 38, { size: 17, color: DARK, align: 'left' });
+
+    hline(50, 20, W - 20, 2.5);
+
+    /* second Arabic line */
+    txt('رامي غضبان – محاضر بموضوع الإحتراس على الطريف', W - 20, 74, {
+      size: 16, color: DARK, align: 'right', font: ARABIC,
+    });
+
+    /* date — right aligned */
+    const dateStr = (() => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date || '');
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : (d.date || '');
+    })();
+    txt(`תאריך: ${dateStr}`, W - 20, 100, { size: 17, color: INK, align: 'right' });
+
+    hline(108, 20, W - 20, 1);
+
+    /* ── RECIPIENT block ── */
+    let y = 136;
+    txt('לכבוד', W - 20, y, { size: 20, bold: true, color: DARK, align: 'right' });
+    y += 28;
+    if (d.toName) { txt(d.toName, W - 20, y, { size: 20, bold: false, color: INK, align: 'right' }); y += 28; }
+    if (d.toSub)  { txt(d.toSub,  W - 20, y, { size: 18, color: INK, align: 'right' }); y += 28; }
+    y += 10;
+
+    /* salutation */
+    (d.salutation || '').split('\n').forEach((line) => {
+      txt(line, W - 20, y, { size: 18, color: INK, align: 'right' });
+      y += 26;
+    });
+    y += 6;
+
+    /* subject line */
+    txt('הנדון: הצעת מחיר', W - 20, y, { size: 18, bold: true, color: INK, align: 'right' });
+    y += 32;
+
+    /* intro paragraph */
+    (d.intro || '').split('\n').forEach((line) => {
+      txt(line, W - 20, y, { size: 17, color: BODY, align: 'right' });
+      y += 26;
+    });
+    y += 16;
+
+    /* duration lines */
+    if (d.durationLabel) {
+      txt(d.durationLabel, W - 20, y, { size: 17, color: INK, align: 'right' });
+      y += 28;
+    }
+    if (d.activityLabel) {
+      txt(d.activityLabel, W - 20, y, { size: 17, color: INK, align: 'right' });
+      y += 28;
+    }
+    y += 10;
+
+    /* price rows */
+    (d.prices || []).forEach((p) => {
+      const label = p.label || '';
+      const suffix = p.suffix || '';
+      /* bold label, then normal suffix on same line */
+      c.font = `700 17px ${FONT}`;
+      const labelW = c.measureText(label).width;
+      txt(label, W - 20, y, { size: 17, bold: true, color: INK, align: 'right' });
+      txt(` ${suffix}`, W - 20 - labelW - 6, y, { size: 17, color: INK, align: 'right' });
+      y += lineH;
+    });
+
+    /* activity price rows */
+    if (d.activityPrices && d.activityPrices.length) {
+      y += 10;
+      (d.activityPrices || []).forEach((p) => {
+        const label = p.label || '';
+        const suffix = p.suffix || '';
+        c.font = `700 17px ${FONT}`;
+        const labelW = c.measureText(label).width;
+        txt(label, W - 20, y, { size: 17, bold: true, color: INK, align: 'right' });
+        txt(` ${suffix}`, W - 20 - labelW - 6, y, { size: 17, color: INK, align: 'right' });
+        y += lineH;
+      });
+    }
+
+    y += 14;
+
+    /* closing line */
+    if (d.closing) {
+      txt(d.closing, W - 20, y, { size: 17, color: INK, align: 'right' });
+      y += 30;
+    }
+
+    y += 10;
+
+    /* goal paragraph — wrapped */
+    const goalText = d.goal || '';
+    y = wrapLine(goalText, W - 20, y, W - 40, { size: 15, color: '#444', lh: 24 });
+    y += 20;
+
+    /* ── SIGNATURE BLOCK ── */
+    txt('בכבוד רב:', W - 20, y, { size: 18, bold: true, color: INK, align: 'right' });
+    y += 28;
+    txt('ראמי גדבאן', W - 20, y, { size: 20, bold: true, color: INK, align: 'right' });
+    y += 28;
+    txt('מרצה בנושא המלחמה', W - 20, y, { size: 18, color: INK, align: 'right' });
+    y += 26;
+    txt('בתאונות הדרכים', W - 20, y, { size: 18, color: INK, align: 'right' });
+    y += 32;
+
+    /* stamp */
+    if (stampImg.complete && stampImg.naturalWidth) {
+      const sw = 180;
+      const sh = sw * stampImg.naturalHeight / stampImg.naturalWidth;
+      /* left side of signature */
+      c.drawImage(stampImg, 80, y - 20, sw, sh);
+    }
+
+    y += 60;
+    hline(y, 20, W - 20, 1.5);
+    y += 20;
+
+    /* ── FOOTER ── */
+    txt('גדבאן ראמי – מרצה בנושא המלחמה בתאונות הדרכים', W / 2, y, { size: 15, bold: true, color: DARK, align: 'center' });
+    y += 22;
+    txt('www.RamiGr.Com  GadRami@Gmail.Com  0524244577', W / 2, y, { size: 14, color: '#555', align: 'center' });
+    y += 22;
+    txt('رامي غضبان – محاضر بموضوع الإحتراس على الطريف', W / 2, y, { size: 14, color: DARK, align: 'center', font: ARABIC });
+
+    /* resize canvas to actual content */
+    const finalH = y + 30;
+    if (finalH < canvas.height / S) {
+      const imgData = c.getImageData(0, 0, canvas.width, Math.ceil(finalH * S));
+      canvas.height = Math.ceil(finalH * S);
+      c.setTransform(S, 0, 0, S, 0, 0);
+      c.putImageData(imgData, 0, 0);
+    }
+  }
+
   function invDownload(blob, name) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
@@ -1749,13 +2477,17 @@
   }
   function invFileName(ext) {
     const d = invDraft();
+    if (invType() === 'quote') {
+      const dateStr = (d.date || 'new').replace(/[^\w-]/g, '');
+      return `hatzaat-mchir-${dateStr}.${ext}`;
+    }
     return `${invType() === 'receipt' ? 'receipt' : 'invoice'}-${(d.number || 'new').replace(/[^\w-]/g, '')}.${ext}`;
   }
-  function invPdf(canvas) {
+  function invPdf(canvas, a4 = false) {
     const b64 = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
     const bin = atob(b64); const jpeg = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) jpeg[i] = bin.charCodeAt(i);
-    const pw = 595.28; const ph = pw * canvas.height / canvas.width;
+    const pw = 595.28; const ph = a4 ? 841.89 : pw * canvas.height / canvas.width;
     const enc = new TextEncoder(); const chunks = []; const offsets = []; let len = 0;
     const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; chunks.push(b); len += b.length; };
     const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
