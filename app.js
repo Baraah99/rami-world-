@@ -1680,12 +1680,12 @@
    *
    * Gaps (px) between fields:
    *  date → toName        : 10.1px
-   *  toName → salutation  : 3.4px
+   *  toName → salutation  : 20.0px
    *  salutation → intro   : 10.1px
-   *  intro → durationLabel: 7.7px
-   *  durationLabel → prices.0: 7.4px
-   *  prices.0 → activity  : 10.6px
-   *  activity → activityDetail: 3.4px
+   *  intro → durationLabel: 14.0px
+   *  durationLabel → prices.0: 15.0px
+   *  prices.0 → activity  : 18.0px  (ללא פעילות: prices.0 → closing = 50px)
+   *  activity → activityDetail: 12.0px
    *  activityDetail → closing: 13.2px
    *
    * date anchors at y=24.3% (fixed to template header).
@@ -1693,17 +1693,41 @@
   /* gaps in px between consecutive fields */
   const QUOTE_GAPS = {
     date_toName:              10.1,
-    toName_salutation:         3.4,
+    toName_salutation:        20.0,
     salutation_intro:         10.1,
-    intro_durationLabel:       5.7,
-    durationLabel_prices0:    10.4,
+    intro_durationLabel:      14.0,
+    durationLabel_prices0:    15.0,
     prices0_activity:         18.0,
     activity_activityDetail:  12.0,
     activityDetail_closing:   13.2,
+    prices0_closing:          50.0,
+  };
+  /* per-tab overrides (matched by draft.variant) */
+  const QUOTE_VARIANTS = {
+    quoteElementary: {
+      gaps: { toName_salutation: 4, prices0_activity: 10, activityDetail_closing: 8 },
+      layers: { toName: { x: 8, w: 88 } },   /* wide box so the name stays on one line */
+    },
+    /* חט״ב עם פעילות — gap between לכבוד→פתיחה = 3px, פעילות→פירוט פעילות = 3px */
+    quoteSecondaryActivity: {
+      gaps: { toName_salutation: 3, activity_activityDetail: 3 },
+    },
+    /* תיכון עם פעילות — same gap treatment */
+    quoteHighSchoolActivity: {
+      gaps: { toName_salutation: 3, activity_activityDetail: 3 },
+    },
+    /* חט״ב ללא פעילות — hide activity & activityDetail, jump straight to closing */
+    quoteSecondary: {
+      hideActivity: true,
+    },
+    /* תיכון ללא פעילות — same treatment */
+    quoteHighSchool: {
+      hideActivity: true,
+    },
   };
   const QUOTE_LAYERS = {
     date:              { label: 'תאריך',        x: 68,  y: 24.3, w: 28,  size: 17, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
-    toName:            { label: 'לכבוד — שם',   x: 55,  y: 0,    w: 41,  size: 18, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    toName:            { label: 'לכבוד — שם',   x: 10,  y: 0,    w: 86,  size: 18, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     salutation:        { label: 'פתיחה',        x: 55,  y: 0,    w: 41,  size: 16, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     intro:             { label: 'פסקת הקדמה',   x:  8,  y: 0,    w: 88,  size: 15, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     durationLabel:     { label: 'משך הרצאה',    x: 55,  y: 0,    w: 41,  size: 16, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
@@ -1749,7 +1773,7 @@
       });
       return totalLines * lh;
     }
-    const G = QUOTE_GAPS;
+    const G = { ...QUOTE_GAPS, ...(QUOTE_VARIANTS[d.variant]?.gaps || {}) };
     const pos = {};
     /* date is fixed to template */
     pos['date'] = pageH * 24.3 / 100;
@@ -1758,9 +1782,13 @@
     pos['intro']         = pos['salutation']    + fieldHeightPx('salutation')   + G.salutation_intro;
     pos['durationLabel'] = pos['intro']         + fieldHeightPx('intro')        + G.intro_durationLabel;
     pos['prices.0']      = pos['durationLabel'] + fieldHeightPx('durationLabel')+ G.durationLabel_prices0;
-    pos['activity']      = pos['prices.0']      + fieldHeightPx('prices.0')     + G.prices0_activity;
-    pos['activityDetail']= pos['activity']      + fieldHeightPx('activity')     + G.activity_activityDetail;
-    pos['closing']       = pos['activityDetail']+ fieldHeightPx('activityDetail')+ G.activityDetail_closing;
+    if (QUOTE_VARIANTS[d.variant]?.hideActivity) {
+      pos['closing']       = pos['prices.0']      + fieldHeightPx('prices.0')     + G.prices0_closing;
+    } else {
+      pos['activity']      = pos['prices.0']      + fieldHeightPx('prices.0')     + G.prices0_activity;
+      pos['activityDetail']= pos['activity']      + fieldHeightPx('activity')     + G.activity_activityDetail;
+      pos['closing']       = pos['activityDetail']+ fieldHeightPx('activityDetail')+ G.activityDetail_closing;
+    }
     return pos;
   }
   const quoteLayerCopy = () => Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value }]));
@@ -1840,7 +1868,7 @@
     const buildQuote = (k) => {
       const savedQuote = saved && saved[k] ? saved[k] : {};
       const baseQuote = emptyQuoteFor(k);
-      return { ...baseQuote, ...savedQuote,
+      return { ...baseQuote, ...savedQuote, variant: k,
         prices: (savedQuote.prices || baseQuote.prices).map(p => ({ ...p })),
         layers: Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value, ...(savedQuote.layers?.[key] || {}) }])),
       };
@@ -1970,14 +1998,16 @@
     d[key] = value;
   }
   function quoteLayerKeys(d) {
+    const hideActivity = QUOTE_VARIANTS[d.variant]?.hideActivity;
     return Object.keys(QUOTE_LAYERS).filter((key) => {
+      if (hideActivity && (key === 'activity' || key === 'activityDetail')) return false;
       const match = quotePricePath.exec(key);
       return !match || Boolean(d[match[1]]?.[Number(match[2])]);
     });
   }
   function quoteStyle(d, key) {
     d.layers = d.layers || quoteLayerCopy();
-    const def = QUOTE_LAYERS[key];
+    const def = { ...QUOTE_LAYERS[key], ...(QUOTE_VARIANTS[d.variant]?.layers?.[key] || {}) };
     const saved = d.layers[key] || {};
     /* x, y, w are always locked to the template defaults — never user-overridable */
     d.layers[key] = {
@@ -2184,6 +2214,7 @@
       const content = element.querySelector('[data-quote-text]');
       if (content && document.activeElement !== content) content.textContent = quoteText(d, key);
     });
+    relayoutQuoteStage();
   }
   function syncQuoteControls() {
     const d = invLoad()[invType()];
@@ -2193,6 +2224,43 @@
     if (content) content.value = quoteText(d, state.quoteSelectedLayer);
     document.querySelectorAll('[data-quote-style]').forEach((control) => { control.value = style[control.dataset.quoteStyle]; });
   }
+  /* DOM-based relayout — uses actual rendered heights, not estimates.
+   * Runs after any text change so no field ever overlaps the next one,
+   * regardless of how long the text grows. Gaps stay exactly as defined. */
+  function relayoutQuoteStage() {
+    const stage = document.getElementById('quote-stage');
+    if (!stage || stage.offsetHeight === 0) return;
+    const d = invLoad()[invType()];
+    const G = { ...QUOTE_GAPS, ...(QUOTE_VARIANTS[d.variant]?.gaps || {}) };
+    const hideActivity = QUOTE_VARIANTS[d.variant]?.hideActivity;
+    const gapBefore = {
+      toName:          G.date_toName,
+      salutation:      G.toName_salutation,
+      intro:           G.salutation_intro,
+      durationLabel:   G.intro_durationLabel,
+      'prices.0':      G.durationLabel_prices0,
+      activity:        G.prices0_activity,
+      activityDetail:  G.activity_activityDetail,
+      closing:         hideActivity ? G.prices0_closing : G.activityDetail_closing,
+    };
+    const pageH = QUOTE_CANVAS.height;
+    const scale = pageH / stage.offsetHeight; /* canvas-px per screen-px */
+    let prevBottomCanvas = 0;
+    quoteLayerKeys(d).forEach((key) => {
+      const el = stage.querySelector('[data-quote-layer="' + key + '"]');
+      if (!el) return;
+      if (key === 'date') {
+        const topCanvas = parseFloat(el.style.top) / 100 * pageH;
+        prevBottomCanvas = topCanvas + el.offsetHeight * scale;
+        return;
+      }
+      const gap = gapBefore[key] || 0;
+      const newTopCanvas = prevBottomCanvas + gap;
+      el.style.top = (newTopCanvas / pageH * 100).toFixed(3) + '%';
+      prevBottomCanvas = newTopCanvas + el.offsetHeight * scale;
+    });
+  }
+
   function initQuoteStage() {
     const stage = document.getElementById('quote-stage');
     if (!stage) return;
@@ -2201,6 +2269,7 @@
       if (!text) return;
       setQuoteText(invLoad()[invType()], text.dataset.quoteText, text.innerText.replace(/\n+$/, ''));
       invSave();
+      relayoutQuoteStage();
     });
     stage.addEventListener('click', (event) => {
       const layer = event.target.closest('[data-quote-layer]');
@@ -2210,6 +2279,7 @@
       syncQuoteControls();
     });
     /* drag-to-reposition removed — layout is locked to match the printed template */
+    setTimeout(relayoutQuoteStage, 0);
   }
   function drawInv() {
     const canvas = document.getElementById('inv-canvas');
