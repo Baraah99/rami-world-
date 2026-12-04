@@ -1138,10 +1138,13 @@
       })).filter((entry) => entry.file);
 
       const saveLecture = () => {
-        let school = data.schools.find((entry) => entry.name.trim().toLowerCase() === schoolNameInput.toLowerCase());
+        const existing = findEvent(form.dataset.id);
+        const norm = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        let school = data.schools.find((entry) => norm(entry.name) === norm(schoolNameInput));
+        /* editing a lecture: if the name has no match, update the lecture's own school instead of creating a new one */
+        if (!school && existing) school = schoolFor(existing);
         const schoolValues = { name: schoolNameInput, country: value('country'), town: value('country'), contact: value('contact'), phone: value('phone'), teacher: value('teacher'), teacherPhone: value('teacherPhone'), map: value('map') };
         if (!school) { school = { id: id('school'), address: '', map: '', notes: '', ...schoolValues }; data.schools.push(school); } else Object.assign(school, schoolValues);
-        const existing = findEvent(form.dataset.id);
         const isPaid = value('paidStatus') === 'paid';
         const payload = { id: existing?.id || id('event'), schoolId: school.id, title: existing?.title || '', stage: value('stage') || 'elementary', type: value('type') || 'lecture', quantity: Number(value('quantity') || 1), provider: value('provider') || 'national', date, time, amount: Number(value('amount') || 0), status: existing?.status || 'scheduled', paid: isPaid, paidAt: isPaid ? (existing?.paidAt || today()) : '', docs: [...(existing?.docs || [])] };
         if (existing) Object.assign(existing, payload); else data.events.push(payload);
