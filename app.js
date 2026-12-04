@@ -94,7 +94,7 @@
     version: 2,
     settings: { lang: 'ar', theme: 'light', textSize: 0 },
     profile: { firstShower: '2026-11-30' },
-    schools: [], events: [], tasks: {}, notes: {}, eyes: {}, showerOverrides: {}, media: [], designs: [], quoteDrafts: null,
+    schools: [], events: [], tasks: {}, notes: {}, eyes: {}, showerOverrides: {}, media: [], designs: [], designFiles: [], quoteDrafts: null,
   });
 
   function hydrate(input) {
@@ -105,7 +105,7 @@
     delete output.settings.driveUrl;
     output.profile = { ...base.profile, ...(safe.profile || {}) };
     output.profile.firstShower = '2026-11-30';
-    ['schools', 'events', 'media', 'designs'].forEach((key) => { output[key] = Array.isArray(safe[key]) ? safe[key] : []; });
+    ['schools', 'events', 'media', 'designs', 'designFiles'].forEach((key) => { output[key] = Array.isArray(safe[key]) ? safe[key] : []; });
     ['tasks', 'notes', 'eyes', 'showerOverrides'].forEach((key) => { output[key] = safe[key] && typeof safe[key] === 'object' ? safe[key] : {}; });
     output.quoteDrafts = safe.quoteDrafts && typeof safe.quoteDrafts === 'object' ? safe.quoteDrafts : null;
     output.schools = output.schools.map((school) => ({ country: school.country || school.town || '', contact: '', phone: '', teacher: '', teacherPhone: '', ...school }));
@@ -603,7 +603,30 @@
     return `<div class="payment-row"><div><div class="activity-title">${activityParts(event, false).title}</div><div class="activity-meta">${activityParts(event, false).meta}</div></div><span class="payment-date">${esc(shortDate(event.date))}</span><strong class="event-amount">${esc(money(event.amount))}</strong><span class="${event.paid ? 'tag green' : 'tag yellow'}">${esc(event.paid ? t('paid') : t('unpaid'))}</span><button class="btn compact ${event.paid ? 'secondary' : 'tone-yellow'}" data-action="payment-toggle" data-id="${event.id}">${esc(event.paid ? t('markUnpaid') : t('markPaid'))}</button></div>`;
   }
 
+  /* ── ملفات التصاميم: every PDF/PNG downloaded from التصاميم is kept here, one folder each for קבלה / חשבון / הצעות ── */
+  const DESIGN_KINDS = ['receipt', 'invoice', 'quote'];
+  function dfLabel(kind) {
+    const ar = data.settings.lang === 'ar';
+    return ({ receipt: ar ? 'קבלות (إيصالات)' : 'Receipts', invoice: ar ? 'חשבונות (فواتير)' : 'Invoices', quote: ar ? 'הצעות מחיר (عروض أسعار)' : 'Quotes' })[kind] || kind;
+  }
+  function dfFolderName(kind) { return ({ receipt: 'קבלות', invoice: 'חשבונות', quote: 'הצעות מחיר' })[kind] || kind; }
+  function designFoldersHtml() {
+    const ar = data.settings.lang === 'ar';
+    const cards = DESIGN_KINDS.map((kind) => {
+      const n = data.designFiles.filter((f) => f.kind === kind).length;
+      return `<button class="lecture-folder-card" data-action="open-design-folder" data-kind="${kind}"><span class="folder-icon" aria-hidden="true">🧾</span><span class="folder-copy"><span class="folder-title">${esc(dfLabel(kind))}</span><span class="folder-meta">PDF · PNG</span></span><span class="folder-open">${n} ${esc(t('total'))} ←</span></button>`;
+    }).join('');
+    return `<h2 class="section-title" style="margin:6px 0 10px">${ar ? 'ملفات التصاميم' : 'Design files'}</h2><section class="lecture-folders" style="margin-bottom:22px">${cards}</section><h2 class="section-title" style="margin:6px 0 10px">${ar ? 'مستندات المدارس' : 'School documents'}</h2>`;
+  }
+  function designFolderView() {
+    const kind = state.docDesignKind;
+    const files = data.designFiles.filter((f) => f.kind === kind);
+    const rows = files.map((f) => `<div class="document-row"><div><div class="document-name">${esc(f.name)}</div><div class="document-sub">${esc(shortDate(f.date))} · ${esc(String(f.ext || '').toUpperCase())}</div></div><span class="tag">${esc(String(f.ext || '').toUpperCase())}</span><div class="inline-actions">${f.url ? `<a class="btn compact secondary" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(t('openFile'))}</a>` : ''}<button class="btn compact danger" data-action="confirm-delete" data-kind="designfile" data-event-id="" data-id="${esc(f.id)}">×</button></div></div>`).join('');
+    return `<div class="page-head media-detail-head"><div><button class="back-link" data-action="close-design-folder">← ${esc(t('documents'))}</button><h1>${esc(dfLabel(kind))}</h1><p class="page-subtitle">${files.length} ${esc(t('total'))}</p></div></div><section class="card card-pad documents-list">${files.length ? rows : empty('▧', t('noItems'), '')}</section>`;
+  }
+
   function documentsPage() {
+    if (state.docDesignKind) return designFolderView();
     const allDocs = data.events.flatMap((event) => docsFor(event).map((doc) => ({ event, doc })));
     const counts = { quote: 0, invoice: 0, receipt: 0, workOrder: 0, other: 0 };
     allDocs.forEach(({ doc }) => { counts[doc.type] = (counts[doc.type] || 0) + 1; });
@@ -650,7 +673,7 @@
       ].filter(Boolean).join(' · ') || `${items.length} ${esc(t('total'))}`;
       return `<button class="lecture-folder-card" data-action="open-doc-school" data-school-id="${esc(schoolId)}"><span class="folder-icon" aria-hidden="true">▧</span><span class="folder-copy"><span class="folder-title">${esc(school?.name || '—')}</span><span class="folder-sub">📍 ${loc}</span><span class="folder-meta">${metaParts}</span></span><span class="folder-open">${items.length} ${esc(t('total'))} ←</span></button>`;
     }).join('');
-    return `<div class="page-head"><div><h1>${esc(t('documents'))} 📁</h1><p class="page-subtitle">${allDocs.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-document">＋ ${esc(t('addDocument'))}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(t('total'), String(allDocs.length))}${metric(t('quote'), String(counts.quote || 0))}${metric(t('invoice'), String(counts.invoice || 0))}${metric(t('workOrder'), String(counts.workOrder || 0))}</section><form class="filter-bar card" data-form="document-filter"><div class="field"><label>${esc(t('schoolName'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('search'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country)}" placeholder="${esc(t('country'))}"></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form><section class="lecture-folders">${filteredGroups.length ? foldersHtml : empty('▧', t('noItems'), `<button class="btn compact" data-action="open-document">＋ ${esc(t('addDocument'))}</button>`)}</section>`;
+    return `<div class="page-head"><div><h1>${esc(t('documents'))} 📁</h1><p class="page-subtitle">${allDocs.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-document">＋ ${esc(t('addDocument'))}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(t('total'), String(allDocs.length))}${metric(t('quote'), String(counts.quote || 0))}${metric(t('invoice'), String(counts.invoice || 0))}${metric(t('workOrder'), String(counts.workOrder || 0))}</section>${designFoldersHtml()}<form class="filter-bar card" data-form="document-filter"><div class="field"><label>${esc(t('schoolName'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('search'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country)}" placeholder="${esc(t('country'))}"></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form><section class="lecture-folders">${filteredGroups.length ? foldersHtml : empty('▧', t('noItems'), `<button class="btn compact" data-action="open-document">＋ ${esc(t('addDocument'))}</button>`)}</section>`;
   }
 
   function documentRow({ event, doc }) {
@@ -985,7 +1008,7 @@
 
   function commit(message) { save(); render(); if (message) notify(message); }
   function closeModal() { state.modal = null; sync.renderLater = false; render(); }
-  function navigate(view) { if (view === 'media') state.mediaEventId = ''; if (view === 'documents') state.docSchoolId = ''; if (view !== 'designs') state.designEditorId = ''; state.view = view; state.mobileMore = false; render(); window.scrollTo(0, 0); }
+  function navigate(view) { if (view === 'media') state.mediaEventId = ''; if (view === 'documents') { state.docSchoolId = ''; state.docDesignKind = ''; } if (view !== 'designs') state.designEditorId = ''; state.view = view; state.mobileMore = false; render(); window.scrollTo(0, 0); }
   function findEvent(eventId) { return data.events.find((item) => item.id === eventId); }
   function findTask(date, taskId) { return tasksFor(date).find((task) => task.id === taskId); }
 
@@ -1044,8 +1067,9 @@
       if (!canvas) return;
       if (invIsQuote()) drawQuote(canvas, invDraft());
       else drawDoc(canvas, invType(), invDraft());
-      if (action === 'inv-png') canvas.toBlob((blob) => invDownload(blob, invFileName('png')), 'image/png');
-      else invDownload(invPdf(canvas, invIsQuote()), invFileName('pdf'));
+      const dfKind = invType() === 'receipt' ? 'receipt' : invType() === 'invoice' ? 'invoice' : 'quote';
+      if (action === 'inv-png') canvas.toBlob((blob) => { invDownload(blob, invFileName('png')); saveDesignFile(dfKind, 'png', blob, invFileName('png')); }, 'image/png');
+      else { const pdfBlob = invPdf(canvas, invIsQuote()); invDownload(pdfBlob, invFileName('pdf')); saveDesignFile(dfKind, 'pdf', pdfBlob, invFileName('pdf')); }
       return;
     }
     if (action === 'calendar-shift') {
@@ -1086,6 +1110,8 @@
     }
     if (action === 'open-media-folder') { state.mediaEventId = button.dataset.eventId || ''; render(); return; }
     if (action === 'close-media-folder') { state.mediaEventId = ''; render(); return; }
+    if (action === 'open-design-folder') { state.docDesignKind = button.dataset.kind || ''; render(); window.scrollTo(0, 0); return; }
+    if (action === 'close-design-folder') { state.docDesignKind = ''; render(); window.scrollTo(0, 0); return; }
     if (action === 'open-doc-school') { state.docSchoolId = button.dataset.schoolId || ''; render(); window.scrollTo(0, 0); return; }
     if (action === 'close-doc-school') { state.docSchoolId = ''; render(); window.scrollTo(0, 0); return; }
     if (action === 'open-design-editor') {
@@ -1229,6 +1255,7 @@
     }
     if (kind === 'media') { trashLater(data.media.find((item) => item.id === value)?.driveId); data.media = data.media.filter((item) => item.id !== value); }
     if (kind === 'document') { const event = findEvent(eventId); if (event) { trashLater(event.docs.find((doc) => doc.id === value)?.driveId); event.docs = event.docs.filter((doc) => doc.id !== value); } }
+    if (kind === 'designfile') { trashLater(data.designFiles.find((f) => f.id === value)?.driveId); data.designFiles = data.designFiles.filter((f) => f.id !== value); }
     if (kind === 'design') { data.designs = data.designs.filter((d) => d.id !== value); if (state.designEditorId === value) state.designEditorId = ''; }
     state.modal = null; commit(kind === 'school' ? t('schoolDeleted') : t('deleted'));
     save(0); /* deletions are saved to Drive right away */
@@ -1417,7 +1444,7 @@
 
   function queueUpload(job) {
     uploads.pending += 1; updateStatus();
-    uploads.chain = uploads.chain.then(() => runUpload(job)).catch((failure) => {
+    uploads.chain = uploads.chain.then(() => (job.bucket === 'design' ? runDesignUpload(job) : runUpload(job))).catch((failure) => {
       console.error(failure); notify(`${job.file.name}: ${t('errorStorage')}`);
     }).finally(() => { uploads.pending -= 1; updateStatus(); });
   }
@@ -1477,6 +1504,37 @@
       Object.assign(targetDoc, { fileName: structuredName || file.name, ...saved });
     }
     save(0); softRender(); notify(t('fileAttached'));
+  }
+
+  /* Keeps a copy of every downloaded receipt / invoice / quote file in Drive and lists it under المستندات. */
+  function saveDesignFile(kind, ext, blob, name) {
+    if (!blob || !blob.size) return;
+    const file = new File([blob], name, { type: ext === 'pdf' ? 'application/pdf' : 'image/png' });
+    queueUpload({ bucket: 'design', file, kind, ext, fileId: id('dfile') });
+  }
+
+  async function runDesignUpload(job) {
+    const { file, kind, ext, fileId } = job;
+    uploads.name = file.name; uploads.percent = 0; updateStatus();
+    const folder = dfFolderName(kind);
+    const uploadId = await server('startUpload', { eventId: 'design-files', country: 'מסמכים', school: folder, lectureName: folder, date: today(), bucket: 'document', label: folder, fileName: file.name, mimeType: file.type, size: file.size });
+    let offset = 0; let failures = 0; let result;
+    while (!result?.done) {
+      const chunk = await readChunk(file.slice(offset, offset + CHUNK_SIZE));
+      try {
+        result = await server('uploadChunk', uploadId, chunk, offset);
+        failures = 0;
+        if (!result.done) offset = result.next;
+        uploads.percent = result.done ? 100 : Math.floor((offset / file.size) * 100); updateStatus();
+      } catch (failure) {
+        failures += 1;
+        if (failures >= 4) throw failure;
+        await new Promise((resolve) => setTimeout(resolve, failures * 2000));
+      }
+    }
+    if (!Array.isArray(data.designFiles)) data.designFiles = [];
+    data.designFiles.unshift({ id: fileId, kind, name: file.name, ext, date: today(), driveId: result.file.id, url: result.file.url, mimeType: file.type, size: file.size });
+    save(0); softRender(); notify(data.settings.lang === 'ar' ? 'تم حفظ الملف في المستندات' : 'File saved to Documents');
   }
 
   function loadThumbnails() {
