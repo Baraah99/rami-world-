@@ -609,7 +609,7 @@
     const ar = data.settings.lang === 'ar';
     return ({ receipt: ar ? 'קבלות (إيصالات)' : 'Receipts', invoice: ar ? 'חשבונות (فواتير)' : 'Invoices', quote: ar ? 'הצעות מחיר (عروض أسعار)' : 'Quotes' })[kind] || kind;
   }
-  function dfFolderName(kind) { return ({ receipt: 'קבלות', invoice: 'חשבונות', quote: 'הצעות מחיר' })[kind] || kind; }
+  function dfFolderName(kind) { return ({ receipt: 'קבלות', invoice: 'חשבונות', quote: 'הצעות' })[kind] || kind; }
   function designFoldersHtml() {
     const ar = data.settings.lang === 'ar';
     const cards = DESIGN_KINDS.map((kind) => {
