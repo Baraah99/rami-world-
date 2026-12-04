@@ -1705,16 +1705,16 @@
   /* per-tab overrides (matched by draft.variant) */
   const QUOTE_VARIANTS = {
     quoteElementary: {
-      gaps: { toName_salutation: 4, prices0_activity: 10, activityDetail_closing: 8 },
+      gaps: { date_toName: 4, toName_salutation: 2, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 4, activity_activityDetail: 1, activityDetail_closing: 4 },
       layers: { toName: { x: 8, w: 88 } },   /* wide box so the name stays on one line */
     },
     /* חט״ב עם פעילות — all gap overrides */
     quoteSecondaryActivity: {
-      gaps: { date_toName: 4, toName_salutation: 3, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 3, activityDetail_closing: 5 },
+      gaps: { date_toName: 4, toName_salutation: 2, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 1, activityDetail_closing: 4 },
     },
     /* תיכון עם פעילות — same gap overrides */
     quoteHighSchoolActivity: {
-      gaps: { date_toName: 4, toName_salutation: 3, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 3, activityDetail_closing: 5 },
+      gaps: { date_toName: 4, toName_salutation: 2, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 1, activityDetail_closing: 4 },
     },
     /* חט״ב ללא פעילות — hide activity & activityDetail, jump straight to closing */
     quoteSecondary: {
