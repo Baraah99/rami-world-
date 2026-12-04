@@ -1590,9 +1590,9 @@
       goal: 'מטרת ההרצאה: לטפח את החשיבה וההבנה (בקרב ילדים משתמשי אופניים ונהגים ,צעירים בעיקר) לסכנות הדרך ולעורר בהם הבנה לחשיבות הנהיגה האחראית בהתאם לכללי וחוקי התעבורה שיבטיחו לכולנו (משתמשי הדרך) חיים מהנים ובטוחים !!',
     },
     parents_women: {
-      nameHe: 'הצעת מחיר — הורים / כנס נשים',
+      nameHe: 'הצעת מחיר — כנס',
       nameAr: 'عرض سعر — أهالي / مؤتمر نساء',
-      intro: 'בזה אני מתכבד לשלוח לך הצעת מחיר ל\"הרצאה\" עבור הורים / כנס נשים בנושא זהירות בדרכים..',
+      intro: 'בזה אני מתכבד לשלוח לך הצעת מחיר ל\"הרצאה\" עבור כנס בנושא זהירות בדרכים..',
       durationLabel: 'משך ההרצאה 45 דקות',
       activityLabel: '',
       prices: [
@@ -1724,7 +1724,7 @@
     layers: quoteLayerCopy(),
   });
   /* הצעת מחיר יסודי / על יסודי — separate saved drafts, same layers & settings as הצעת מחיר */
-  const QUOTE_DRAFT_KEYS = ['quote', 'quoteElementary', 'quoteSecondary', 'quoteParents'];
+  const QUOTE_DRAFT_KEYS = ['quote', 'quoteElementary', 'quoteSecondary', 'quoteHighSchool', 'quoteParents'];
   const isQuoteKey = (k) => QUOTE_DRAFT_KEYS.includes(k);
   const emptyQuoteElementary = () => emptyQuote('lecture_activity_elementary');
   const emptyQuoteSecondary = () => {
@@ -1736,7 +1736,12 @@
     d.activityDetail = tpl.activityPrices.map((p) => [p.label, p.suffix].filter(Boolean).join(' ')).join('\n');
     return d;
   };
-  const emptyQuoteFor = (k) => k === 'quoteParents' ? emptyQuote('parents_women') : k === 'quoteElementary' ? emptyQuoteElementary() : k === 'quoteSecondary' ? emptyQuoteSecondary() : emptyQuote();
+  const emptyQuoteHighSchool = () => {
+    const d = emptyQuoteSecondary();
+    d.intro = d.intro.replace('חט"ב', 'תיכון');
+    return d;
+  };
+  const emptyQuoteFor = (k) => k === 'quoteHighSchool' ? emptyQuoteHighSchool() : k === 'quoteParents' ? emptyQuote('parents_women') : k === 'quoteElementary' ? emptyQuoteElementary() : k === 'quoteSecondary' ? emptyQuoteSecondary() : emptyQuote();
 
   let invDrafts = null;
   const stampImg = new Image();
@@ -1761,6 +1766,7 @@
       quote: buildQuote('quote'),
       quoteElementary: buildQuote('quoteElementary'),
       quoteSecondary: buildQuote('quoteSecondary'),
+      quoteHighSchool: buildQuote('quoteHighSchool'),
       quoteParents: buildQuote('quoteParents'),
     };
     /* keep only filled rows (at least one) so old drafts do not show many blank rows */
@@ -1975,10 +1981,11 @@
       <div class="segment inv-tabs">
         <button class="${type === 'receipt' ? 'active' : ''}" data-action="inv-type" data-type="receipt">קבלה</button>
         <button class="${type === 'invoice' ? 'active' : ''}" data-action="inv-type" data-type="invoice">חשבון</button>
-        <button class="${type === 'quote' ? 'active' : ''}" data-action="inv-type" data-type="quote">הצעת מחיר</button>
+        <button class="${type === 'quote' ? 'active' : ''}" data-action="inv-type" data-type="quote">הצעת מחיר כללי</button>
         <button class="${type === 'quoteElementary' ? 'active' : ''}" data-action="inv-type" data-type="quoteElementary">הצעת מחיר יסודי</button>
-        <button class="${type === 'quoteSecondary' ? 'active' : ''}" data-action="inv-type" data-type="quoteSecondary">הצעת מחיר על יסודי</button>
-        <button class="${type === 'quoteParents' ? 'active' : ''}" data-action="inv-type" data-type="quoteParents">הצעת מחיר הורים / כנס נשים</button>
+        <button class="${type === 'quoteSecondary' ? 'active' : ''}" data-action="inv-type" data-type="quoteSecondary">הצעת מחיר חט״ב</button>
+        <button class="${type === 'quoteHighSchool' ? 'active' : ''}" data-action="inv-type" data-type="quoteHighSchool">הצעת מחיר תיכון</button>
+        <button class="${type === 'quoteParents' ? 'active' : ''}" data-action="inv-type" data-type="quoteParents">הצעת מחיר כנס</button>
       </div>
       <div class="inv-layout ${isQuoteKey(type) ? 'quote-layout' : ''}">
         <div class="card card-pad inv-form" id="inv-form">${fields}${isQuoteKey(type) ? '' : `<button class="btn secondary" data-action="inv-reset" style="margin-top:12px">${arabic ? 'مسح الحقول' : 'Clear fields'}</button>`}
@@ -2523,7 +2530,7 @@
     const d = invDraft();
     if (invIsQuote()) {
       const dateStr = (d.date || 'new').replace(/[^\w-]/g, '');
-      const suffix = invType() === 'quoteParents' ? '-horim-nashim' : invType() === 'quoteElementary' ? '-yesodi' : invType() === 'quoteSecondary' ? '-al-yesodi' : '';
+      const suffix = ({ quoteParents: '-kenes', quoteElementary: '-yesodi', quoteSecondary: '-chativa', quoteHighSchool: '-tichon' })[invType()] || '-klali';
       return `hatzaat-mchir${suffix}-${dateStr}.${ext}`;
     }
     return `${invType() === 'receipt' ? 'receipt' : 'invoice'}-${(d.number || 'new').replace(/[^\w-]/g, '')}.${ext}`;
