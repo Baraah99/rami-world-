@@ -1773,13 +1773,14 @@
   quoteTemplateChativa.src = 'quotation-template-chativa.png';
   const quoteTemplateTichon = new Image();
   quoteTemplateTichon.src = 'quotation-template-tichon.png';
-  const quoteTemplateGeneral = new Image();
-  quoteTemplateGeneral.src = 'quotation-template-general.png';
-  const withActivityTpl = (type) => type === 'quoteSecondaryActivity' || type === 'quoteHighSchoolActivity';
+  const quoteTemplateTichonAct = new Image();
+  quoteTemplateTichonAct.src = 'quotation-template-tichon-activity.png';
+  const quoteTemplateChativaAct = new Image();
+  quoteTemplateChativaAct.src = 'quotation-template-chativa-activity.png';
   const quoteTemplateKenes = new Image();
   quoteTemplateKenes.src = 'quotation-template-kenes.png';
-  const quoteTemplateFile = (type) => withActivityTpl(type) ? 'quotation-template-general.png' : type === 'quoteElementary' ? 'quotation-template-yesodi.png' : type === 'quoteSecondary' ? 'quotation-template-chativa.png' : type === 'quoteParents' ? 'quotation-template-kenes.png' : type === 'quoteHighSchool' ? 'quotation-template-tichon.png' : 'quotation-template.png';
-  const quoteTemplateImgFor = (type) => withActivityTpl(type) ? quoteTemplateGeneral : type === 'quoteElementary' ? quoteTemplateYesodi : type === 'quoteSecondary' ? quoteTemplateChativa : type === 'quoteParents' ? quoteTemplateKenes : type === 'quoteHighSchool' ? quoteTemplateTichon : quoteTemplateImage;
+  const quoteTemplateFile = (type) => type === 'quoteSecondaryActivity' ? 'quotation-template-chativa-activity.png' : type === 'quoteHighSchoolActivity' ? 'quotation-template-tichon-activity.png' : type === 'quoteElementary' ? 'quotation-template-yesodi.png' : type === 'quoteSecondary' ? 'quotation-template-chativa.png' : type === 'quoteParents' ? 'quotation-template-kenes.png' : type === 'quoteHighSchool' ? 'quotation-template-tichon.png' : 'quotation-template.png';
+  const quoteTemplateImgFor = (type) => type === 'quoteSecondaryActivity' ? quoteTemplateChativaAct : type === 'quoteHighSchoolActivity' ? quoteTemplateTichonAct : type === 'quoteElementary' ? quoteTemplateYesodi : type === 'quoteSecondary' ? quoteTemplateChativa : type === 'quoteParents' ? quoteTemplateKenes : type === 'quoteHighSchool' ? quoteTemplateTichon : quoteTemplateImage;
 
   const emptyQuote = (tplKey = 'lecture_activity_secondary') => ({
     quoteType: tplKey,
