@@ -1012,16 +1012,16 @@
     if (action === 'set-eye') { const eyeState = button.dataset.value; data.eyes[today()] = eyeState; commit(eyeState === 'happy' ? t('eyesHappyReaction') : t('eyesTiredReaction')); return; }
     if (action === 'day-shift') { state.day = shiftDate(state.day, Number(button.dataset.step)); render(); return; }
     if (action === 'month-shift') { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + Number(button.dataset.step), 1); render(); return; }
-    if (action === 'inv-type') { const t3 = button.dataset.type; state.invType = t3 === 'invoice' ? 'invoice' : t3 === 'quote' ? 'quote' : 'receipt'; render(); return; }
+    if (action === 'inv-type') { const t3 = button.dataset.type; state.invType = t3 === 'invoice' ? 'invoice' : isQuoteKey(t3) ? t3 : 'receipt'; render(); return; }
     if (action === 'quote-select-layer') { state.quoteSelectedLayer = button.dataset.layer || 'toName'; render(); return; }
-    if (action === 'quote-reset-layout') { invLoad().quote.layers = quoteLayerCopy(); invSave(); render(); return; }
+    if (action === 'quote-reset-layout') { invLoad()[invType()].layers = quoteLayerCopy(); invSave(); render(); return; }
     if (action === 'quote-reset-style') {
       /* reset style properties only — x/y/w positions stay as defined in QUOTE_LAYERS */
-      const ql = invLoad().quote.layers || {};
+      const ql = invLoad()[invType()].layers || {};
       Object.keys(QUOTE_LAYERS).forEach((k) => {
         if (ql[k]) { const def = QUOTE_LAYERS[k]; ql[k] = { ...def }; }
       });
-      invLoad().quote.layers = ql;
+      invLoad()[invType()].layers = ql;
       invSave(); render(); return;
     }
     if (action === 'quote-save') { invSave(); notify(data.settings.lang === 'ar' ? 'تم حفظ عرض السعر' : 'Quote saved'); return; }
@@ -1038,14 +1038,14 @@
       if (!draft.rows.length) draft.rows.push(Object.fromEntries(Object.keys((invType() === 'receipt' ? emptyReceipt() : emptyInvoice()).rows[0]).map((k) => [k, ''])));
       invSave(); render(); return;
     }
-    if (action === 'inv-reset') { if (confirm(data.settings.lang === 'ar' ? 'مسح كل الحقول؟' : 'Clear all fields?')) { invLoad()[invType()] = invType() === 'receipt' ? emptyReceipt() : invType() === 'quote' ? emptyQuote() : emptyInvoice(); invSave(); render(); } return; }
+    if (action === 'inv-reset') { if (confirm(data.settings.lang === 'ar' ? 'مسح كل الحقول؟' : 'Clear all fields?')) { invLoad()[invType()] = invType() === 'receipt' ? emptyReceipt() : invIsQuote() ? emptyQuoteFor(invType()) : emptyInvoice(); invSave(); render(); } return; }
     if (action === 'inv-png' || action === 'inv-pdf') {
-      const canvas = invType() === 'quote' ? document.createElement('canvas') : document.getElementById('inv-canvas');
+      const canvas = invIsQuote() ? document.createElement('canvas') : document.getElementById('inv-canvas');
       if (!canvas) return;
-      if (invType() === 'quote') drawQuote(canvas, invDraft());
+      if (invIsQuote()) drawQuote(canvas, invDraft());
       else drawDoc(canvas, invType(), invDraft());
       if (action === 'inv-png') canvas.toBlob((blob) => invDownload(blob, invFileName('png')), 'image/png');
-      else invDownload(invPdf(canvas, invType() === 'quote'), invFileName('pdf'));
+      else invDownload(invPdf(canvas, invIsQuote()), invFileName('pdf'));
       return;
     }
     if (action === 'calendar-shift') {
@@ -1586,6 +1586,18 @@
       ],
       goal: 'מטרת ההרצאה: לטפח את החשיבה וההבנה (בקרב ילדים משתמשי אופניים ונהגים ,צעירים בעיקר) לסכנות הדרך ולעורר בהם הבנה לחשיבות הנהיגה האחראית בהתאם לכללי וחוקי התעבורה שיבטיחו לכולנו (משתמשי הדרך) חיים מהנים ובטוחים !!',
     },
+    parents_women: {
+      nameHe: 'הצעת מחיר — הורים / כנס נשים',
+      nameAr: 'عرض سعر — أهالي / مؤتمر نساء',
+      intro: 'בזה אני מתכבד לשלוח לך הצעת מחיר ל\"הרצאה\" עבור הורים / כנס נשים בנושא זהירות בדרכים..',
+      durationLabel: 'משך ההרצאה 45 דקות',
+      activityLabel: '',
+      prices: [
+        { label: 'מחיר הרצאה אחת אחרי הנחה', suffix: 'הינו ____ ש״ח כולל מע״מ.' },
+      ],
+      activityPrices: [],
+      goal: 'מטרת ההרצאה: לטפח את החשיבה וההבנה (בקרב ילדים משתמשי אופניים ונהגים ,צעירים בעיקר) לסכנות הדרך ולעורר בהם הבנה לחשיבות הנהיגה האחראית בהתאם לכללי וחוקי התעבורה שיבטיחו לכולנו (משתמשי הדרך) חיים מהנים ובטוחים !!',
+    },
     lecture_activity_elementary: {
       nameHe: 'הצעת מחיר — הרצאה + פעילות (יסודי)',
       nameAr: 'عرض سعر — محاضرة وفعالية (ابتدائي)',
@@ -1694,20 +1706,34 @@
   const quoteTemplateImage = new Image();
   quoteTemplateImage.src = 'quotation-template.png';
 
-  const emptyQuote = () => ({
-    quoteType: 'lecture_activity_secondary',
+  const emptyQuote = (tplKey = 'lecture_activity_secondary') => ({
+    quoteType: tplKey,
     date: today(),
     toName: '',           /* לכבוד — recipient name */
     salutation: 'א.ג.ל.\nשלום רב',
-    intro: QUOTE_TEMPLATES['lecture_activity_secondary'].intro,
-    durationLabel: QUOTE_TEMPLATES['lecture_activity_secondary'].durationLabel,
-    prices: QUOTE_TEMPLATES['lecture_activity_secondary'].prices.map(p => ({ ...p })),
+    intro: QUOTE_TEMPLATES[tplKey].intro,
+    durationLabel: QUOTE_TEMPLATES[tplKey].durationLabel,
+    prices: QUOTE_TEMPLATES[tplKey].prices.map(p => ({ ...p })),
     activity: '',
     activityDetail: '',
-    goal: QUOTE_TEMPLATES['lecture_activity_secondary'].goal,
+    goal: QUOTE_TEMPLATES[tplKey].goal,
     closing: 'תוכנית והסבר מפורט על ההרצאה מצורף בדף אחר עם ההצעה..',
     layers: quoteLayerCopy(),
   });
+  /* הצעת מחיר יסודי / על יסודי — separate saved drafts, same layers & settings as הצעת מחיר */
+  const QUOTE_DRAFT_KEYS = ['quote', 'quoteElementary', 'quoteSecondary', 'quoteParents'];
+  const isQuoteKey = (k) => QUOTE_DRAFT_KEYS.includes(k);
+  const emptyQuoteElementary = () => emptyQuote('lecture_activity_elementary');
+  const emptyQuoteSecondary = () => {
+    const tpl = QUOTE_TEMPLATES.lecture_activity_secondary;
+    const d = emptyQuote('lecture_activity_secondary');
+    /* show every price line of the template on the page (price layer shows one block) */
+    d.prices = [{ ...tpl.prices[0], text: tpl.prices.map((p) => [p.label, p.suffix].filter(Boolean).join(' ')).join('\n') }];
+    d.activity = tpl.activityLabel;
+    d.activityDetail = tpl.activityPrices.map((p) => [p.label, p.suffix].filter(Boolean).join(' ')).join('\n');
+    return d;
+  };
+  const emptyQuoteFor = (k) => k === 'quoteParents' ? emptyQuote('parents_women') : k === 'quoteElementary' ? emptyQuoteElementary() : k === 'quoteSecondary' ? emptyQuoteSecondary() : emptyQuote();
 
   let invDrafts = null;
   const stampImg = new Image();
@@ -1718,15 +1744,21 @@
     if (invDrafts) return invDrafts;
     let saved = null;
     try { saved = data.quoteDrafts || JSON.parse(localStorage.getItem(INV_KEY) || 'null'); } catch {}
-    const savedQuote = saved && saved.quote ? saved.quote : {};
-    const baseQuote = emptyQuote();
+    const buildQuote = (k) => {
+      const savedQuote = saved && saved[k] ? saved[k] : {};
+      const baseQuote = emptyQuoteFor(k);
+      return { ...baseQuote, ...savedQuote,
+        prices: (savedQuote.prices || baseQuote.prices).map(p => ({ ...p })),
+        layers: Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value, ...(savedQuote.layers?.[key] || {}) }])),
+      };
+    };
     invDrafts = {
       receipt: Object.assign(emptyReceipt(), saved && saved.receipt),
       invoice: Object.assign(emptyInvoice(), saved && saved.invoice),
-      quote: { ...baseQuote, ...savedQuote,
-        prices: (savedQuote.prices || baseQuote.prices).map(p => ({ ...p })),
-        layers: Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value, ...(savedQuote.layers?.[key] || {}) }])),
-      },
+      quote: buildQuote('quote'),
+      quoteElementary: buildQuote('quoteElementary'),
+      quoteSecondary: buildQuote('quoteSecondary'),
+      quoteParents: buildQuote('quoteParents'),
     };
     /* keep only filled rows (at least one) so old drafts do not show many blank rows */
     ['receipt', 'invoice'].forEach((key) => {
@@ -1743,7 +1775,8 @@
     data.quoteDrafts = drafts;
     save();
   }
-  function invType() { return state.invType === 'receipt' ? 'receipt' : state.invType === 'quote' ? 'quote' : 'invoice'; }
+  function invType() { return state.invType === 'receipt' ? 'receipt' : isQuoteKey(state.invType) ? state.invType : 'invoice'; }
+  const invIsQuote = () => isQuoteKey(invType());
   function invDraft() { return invLoad()[invType()]; }
   function setPath(obj, path, value) {
     const keys = path.split('.');
@@ -1940,9 +1973,12 @@
         <button class="${type === 'receipt' ? 'active' : ''}" data-action="inv-type" data-type="receipt">קבלה</button>
         <button class="${type === 'invoice' ? 'active' : ''}" data-action="inv-type" data-type="invoice">חשבון</button>
         <button class="${type === 'quote' ? 'active' : ''}" data-action="inv-type" data-type="quote">הצעת מחיר</button>
+        <button class="${type === 'quoteElementary' ? 'active' : ''}" data-action="inv-type" data-type="quoteElementary">הצעת מחיר יסודי</button>
+        <button class="${type === 'quoteSecondary' ? 'active' : ''}" data-action="inv-type" data-type="quoteSecondary">הצעת מחיר על יסודי</button>
+        <button class="${type === 'quoteParents' ? 'active' : ''}" data-action="inv-type" data-type="quoteParents">הצעת מחיר הורים / כנס נשים</button>
       </div>
-      <div class="inv-layout ${type === 'quote' ? 'quote-layout' : ''}">
-        <div class="card card-pad inv-form" id="inv-form">${fields}${type === 'quote' ? '' : `<button class="btn secondary" data-action="inv-reset" style="margin-top:12px">${arabic ? 'مسح الحقول' : 'Clear fields'}</button>`}
+      <div class="inv-layout ${isQuoteKey(type) ? 'quote-layout' : ''}">
+        <div class="card card-pad inv-form" id="inv-form">${fields}${isQuoteKey(type) ? '' : `<button class="btn secondary" data-action="inv-reset" style="margin-top:12px">${arabic ? 'مسح الحقول' : 'Clear fields'}</button>`}
           <div class="inv-download-bar">
             <button class="inv-dl-btn inv-dl-pdf" type="button" data-action="inv-pdf">
               <svg style="pointer-events:none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
@@ -1954,7 +1990,7 @@
             </button>
           </div>
         </div>
-        <div class="card card-pad inv-preview ${type === 'quote' ? 'quote-preview' : ''}">${type === 'quote' ? quoteStage(d) : '<canvas id="inv-canvas" aria-label="preview"></canvas>'}
+        <div class="card card-pad inv-preview ${isQuoteKey(type) ? 'quote-preview' : ''}">${isQuoteKey(type) ? quoteStage(d) : '<canvas id="inv-canvas" aria-label="preview"></canvas>'}
         </div>
       </div>`;
   }
@@ -1974,14 +2010,14 @@
   function initInvoice() {
     const form = document.getElementById('inv-form');
     if (!form) return;
-    if (invType() === 'quote') {
+    if (invIsQuote()) {
       const updateQuote = (event) => {
         const target = event.target;
         const qpath = target.dataset && target.dataset.qf;
         const styleKey = target.dataset && target.dataset.quoteStyle;
         if (qpath === 'quoteType') {
           const tpl = QUOTE_TEMPLATES[target.value] || QUOTE_TEMPLATES.lecture_activity_secondary;
-          const qd = invLoad().quote;
+          const qd = invLoad()[invType()];
           qd.quoteType = target.value;
           qd.intro = tpl.intro;
           qd.durationLabel = tpl.durationLabel;
@@ -1990,12 +2026,12 @@
           return;
         }
         if (target.hasAttribute('data-quote-content')) {
-          setQuoteText(invLoad().quote, state.quoteSelectedLayer, target.value);
+          setQuoteText(invLoad()[invType()], state.quoteSelectedLayer, target.value);
           invSave(); syncQuoteStage();
           return;
         }
         if (styleKey) {
-          const qd = invLoad().quote;
+          const qd = invLoad()[invType()];
           const style = quoteStyle(qd, state.quoteSelectedLayer);
           style[styleKey] = ['x', 'y', 'w', 'size'].includes(styleKey) ? Number(target.value) : target.value;
           invSave(); syncQuoteStage();
@@ -2034,7 +2070,7 @@
     drawInv();
   }
   function syncQuoteStage() {
-    const d = invLoad().quote;
+    const d = invLoad()[invType()];
     const positions = computeQuotePositions(d, null, QUOTE_CANVAS.width, QUOTE_CANVAS.height);
     const pageH = QUOTE_CANVAS.height;
     document.querySelectorAll('[data-quote-layer]').forEach((element) => {
@@ -2052,7 +2088,7 @@
     });
   }
   function syncQuoteControls() {
-    const d = invLoad().quote;
+    const d = invLoad()[invType()];
     const style = quoteStyle(d, state.quoteSelectedLayer);
     document.querySelectorAll('[data-action="quote-select-layer"]').forEach((button) => button.classList.toggle('active', button.dataset.layer === state.quoteSelectedLayer));
     const content = document.querySelector('[data-quote-content]');
@@ -2065,7 +2101,7 @@
     stage.addEventListener('input', (event) => {
       const text = event.target.closest('[data-quote-text]');
       if (!text) return;
-      setQuoteText(invLoad().quote, text.dataset.quoteText, text.innerText.replace(/\n+$/, ''));
+      setQuoteText(invLoad()[invType()], text.dataset.quoteText, text.innerText.replace(/\n+$/, ''));
       invSave();
     });
     stage.addEventListener('click', (event) => {
@@ -2080,7 +2116,7 @@
   function drawInv() {
     const canvas = document.getElementById('inv-canvas');
     if (!canvas || state.view !== 'designs') return;
-    if (invType() === 'quote') drawQuote(canvas, invDraft());
+    if (invIsQuote()) drawQuote(canvas, invDraft());
     else drawDoc(canvas, invType(), invDraft());
   }
 
@@ -2482,9 +2518,10 @@
   }
   function invFileName(ext) {
     const d = invDraft();
-    if (invType() === 'quote') {
+    if (invIsQuote()) {
       const dateStr = (d.date || 'new').replace(/[^\w-]/g, '');
-      return `hatzaat-mchir-${dateStr}.${ext}`;
+      const suffix = invType() === 'quoteParents' ? '-horim-nashim' : invType() === 'quoteElementary' ? '-yesodi' : invType() === 'quoteSecondary' ? '-al-yesodi' : '';
+      return `hatzaat-mchir${suffix}-${dateStr}.${ext}`;
     }
     return `${invType() === 'receipt' ? 'receipt' : 'invoice'}-${(d.number || 'new').replace(/[^\w-]/g, '')}.${ext}`;
   }
