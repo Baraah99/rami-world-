@@ -1708,6 +1708,20 @@
   const quoteLayerCopy = () => Object.fromEntries(Object.entries(QUOTE_LAYERS).map(([key, value]) => [key, { ...value }]));
   const quoteTemplateImage = new Image();
   quoteTemplateImage.src = 'quotation-template.png';
+  /* הצעת מחיר יסודי uses its own letterhead (different "מטרת ההרצאה" box) */
+  const quoteTemplateYesodi = new Image();
+  quoteTemplateYesodi.src = 'quotation-template-yesodi.png';
+  const quoteTemplateChativa = new Image();
+  quoteTemplateChativa.src = 'quotation-template-chativa.png';
+  const quoteTemplateTichon = new Image();
+  quoteTemplateTichon.src = 'quotation-template-tichon.png';
+  const quoteTemplateGeneral = new Image();
+  quoteTemplateGeneral.src = 'quotation-template-general.png';
+  const withActivityTpl = (type) => type === 'quoteSecondaryActivity' || type === 'quoteHighSchoolActivity';
+  const quoteTemplateKenes = new Image();
+  quoteTemplateKenes.src = 'quotation-template-kenes.png';
+  const quoteTemplateFile = (type) => withActivityTpl(type) ? 'quotation-template-general.png' : type === 'quoteElementary' ? 'quotation-template-yesodi.png' : type === 'quoteSecondary' ? 'quotation-template-chativa.png' : type === 'quoteParents' ? 'quotation-template-kenes.png' : type === 'quoteHighSchool' ? 'quotation-template-tichon.png' : 'quotation-template.png';
+  const quoteTemplateImgFor = (type) => withActivityTpl(type) ? quoteTemplateGeneral : type === 'quoteElementary' ? quoteTemplateYesodi : type === 'quoteSecondary' ? quoteTemplateChativa : type === 'quoteParents' ? quoteTemplateKenes : type === 'quoteHighSchool' ? quoteTemplateTichon : quoteTemplateImage;
 
   const emptyQuote = (tplKey = 'lecture_activity_secondary') => ({
     quoteType: tplKey,
@@ -1724,10 +1738,17 @@
     layers: quoteLayerCopy(),
   });
   /* הצעת מחיר יסודי / על יסודי — separate saved drafts, same layers & settings as הצעת מחיר */
-  const QUOTE_DRAFT_KEYS = ['quote', 'quoteElementary', 'quoteSecondary', 'quoteHighSchool', 'quoteParents'];
+  const QUOTE_DRAFT_KEYS = ['quote', 'quoteElementary', 'quoteSecondary', 'quoteSecondaryActivity', 'quoteHighSchool', 'quoteHighSchoolActivity', 'quoteParents'];
   const isQuoteKey = (k) => QUOTE_DRAFT_KEYS.includes(k);
   const emptyQuoteElementary = () => emptyQuote('lecture_activity_elementary');
+  /* חט״ב ללא פעילות — lecture only, no activity lines */
   const emptyQuoteSecondary = () => {
+    const tpl = QUOTE_TEMPLATES.lecture;
+    const d = emptyQuote('lecture');
+    d.prices = [{ ...tpl.prices[0], text: tpl.prices.map((p) => [p.label, p.suffix].filter(Boolean).join(' ')).join('\n') }];
+    return d;
+  };
+  const emptyQuoteWithActivity = () => {
     const tpl = QUOTE_TEMPLATES.lecture_activity_secondary;
     const d = emptyQuote('lecture_activity_secondary');
     /* show every price line of the template on the page (price layer shows one block) */
@@ -1737,11 +1758,16 @@
     return d;
   };
   const emptyQuoteHighSchool = () => {
-    const d = emptyQuoteSecondary();
+    const d = emptyQuoteSecondary(); /* תיכון ללא פעילות — lecture only */
     d.intro = d.intro.replace('חט"ב', 'תיכון');
     return d;
   };
-  const emptyQuoteFor = (k) => k === 'quoteHighSchool' ? emptyQuoteHighSchool() : k === 'quoteParents' ? emptyQuote('parents_women') : k === 'quoteElementary' ? emptyQuoteElementary() : k === 'quoteSecondary' ? emptyQuoteSecondary() : emptyQuote();
+  const emptyQuoteHighSchoolActivity = () => {
+    const d = emptyQuoteWithActivity();
+    d.intro = d.intro.replace('חט"ב', 'תיכון');
+    return d;
+  };
+  const emptyQuoteFor = (k) => k === 'quoteSecondaryActivity' ? emptyQuoteWithActivity() : k === 'quoteHighSchoolActivity' ? emptyQuoteHighSchoolActivity() : k === 'quoteHighSchool' ? emptyQuoteHighSchool() : k === 'quoteParents' ? emptyQuote('parents_women') : k === 'quoteElementary' ? emptyQuoteElementary() : k === 'quoteSecondary' ? emptyQuoteSecondary() : emptyQuote();
 
   let invDrafts = null;
   const stampImg = new Image();
@@ -1767,6 +1793,8 @@
       quoteElementary: buildQuote('quoteElementary'),
       quoteSecondary: buildQuote('quoteSecondary'),
       quoteHighSchool: buildQuote('quoteHighSchool'),
+      quoteSecondaryActivity: buildQuote('quoteSecondaryActivity'),
+      quoteHighSchoolActivity: buildQuote('quoteHighSchoolActivity'),
       quoteParents: buildQuote('quoteParents'),
     };
     /* keep only filled rows (at least one) so old drafts do not show many blank rows */
@@ -1784,7 +1812,7 @@
     data.quoteDrafts = drafts;
     save();
   }
-  function invType() { return state.invType === 'receipt' ? 'receipt' : isQuoteKey(state.invType) ? state.invType : 'invoice'; }
+  function invType() { return state.invType === 'receipt' ? 'receipt' : isQuoteKey(state.invType) && state.invType !== 'quote' ? state.invType : 'invoice'; }
   const invIsQuote = () => isQuoteKey(invType());
   function invDraft() { return invLoad()[invType()]; }
   function setPath(obj, path, value) {
@@ -1952,7 +1980,7 @@
       return '<div class="quote-layer' + selected + '" data-quote-layer="' + esc(key) + '" style="left:' + esc(style.x) + '%;top:' + yPct + '%;width:' + esc(style.w) + '%;--quote-size:' + esc(style.size) + ';--quote-color:' + esc(style.color) + ';--quote-weight:' + esc(style.weight) + ';--quote-family:' + esc(style.family) + ';text-align:' + esc(style.align) + '">' +
         '<div class="quote-layer-text" contenteditable="true" role="textbox" aria-multiline="true" dir="rtl" data-quote-text="' + esc(key) + '">' + esc(quoteText(d, key)) + '</div></div>';
     }).join('');
-    return '<div class="quote-stage-wrap"><div class="quote-stage" id="quote-stage" aria-label="הצעת מחיר ניתנת לעריכה">' + maskHtml + layers + '</div></div>';
+    return '<div class="quote-stage-wrap"><div class="quote-stage" id="quote-stage" style="background-image:url(' + quoteTemplateFile(invType()) + ')" aria-label="הצעת מחיר ניתנת לעריכה">' + maskHtml + layers + '</div></div>';
   }
   function invoicesPage() {
     const arabic = data.settings.lang === 'ar';
@@ -1981,10 +2009,11 @@
       <div class="segment inv-tabs">
         <button class="${type === 'receipt' ? 'active' : ''}" data-action="inv-type" data-type="receipt">קבלה</button>
         <button class="${type === 'invoice' ? 'active' : ''}" data-action="inv-type" data-type="invoice">חשבון</button>
-        <button class="${type === 'quote' ? 'active' : ''}" data-action="inv-type" data-type="quote">הצעת מחיר כללי</button>
         <button class="${type === 'quoteElementary' ? 'active' : ''}" data-action="inv-type" data-type="quoteElementary">הצעת מחיר יסודי</button>
-        <button class="${type === 'quoteSecondary' ? 'active' : ''}" data-action="inv-type" data-type="quoteSecondary">הצעת מחיר חט״ב</button>
-        <button class="${type === 'quoteHighSchool' ? 'active' : ''}" data-action="inv-type" data-type="quoteHighSchool">הצעת מחיר תיכון</button>
+        <button class="${type === 'quoteSecondary' ? 'active' : ''}" data-action="inv-type" data-type="quoteSecondary">הצעת מחיר חט״ב ללא פעילות</button>
+        <button class="${type === 'quoteSecondaryActivity' ? 'active' : ''}" data-action="inv-type" data-type="quoteSecondaryActivity">הצעת מחיר חט״ב עם פעילות</button>
+        <button class="${type === 'quoteHighSchool' ? 'active' : ''}" data-action="inv-type" data-type="quoteHighSchool">הצעת מחיר תיכון ללא פעילות</button>
+        <button class="${type === 'quoteHighSchoolActivity' ? 'active' : ''}" data-action="inv-type" data-type="quoteHighSchoolActivity">הצעת מחיר תיכון עם פעילות</button>
         <button class="${type === 'quoteParents' ? 'active' : ''}" data-action="inv-type" data-type="quoteParents">הצעת מחיר כנס</button>
       </div>
       <div class="inv-layout ${isQuoteKey(type) ? 'quote-layout' : ''}">
@@ -2254,7 +2283,8 @@
     const ctx = canvas.getContext('2d');
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pageW, pageH);
-    if (quoteTemplateImage.complete && quoteTemplateImage.naturalWidth) ctx.drawImage(quoteTemplateImage, 0, 0, pageW, pageH);
+    const tplImg = quoteTemplateImgFor(invType());
+    if (tplImg.complete && tplImg.naturalWidth) ctx.drawImage(tplImg, 0, 0, pageW, pageH);
     /* compute dynamic y positions based on actual text heights + fixed px gaps */
     const positions = computeQuotePositions(d, ctx, pageW, pageH);
     /* no white masks — text renders directly over the template */
@@ -2530,7 +2560,7 @@
     const d = invDraft();
     if (invIsQuote()) {
       const dateStr = (d.date || 'new').replace(/[^\w-]/g, '');
-      const suffix = ({ quoteParents: '-kenes', quoteElementary: '-yesodi', quoteSecondary: '-chativa', quoteHighSchool: '-tichon' })[invType()] || '-klali';
+      const suffix = ({ quoteParents: '-kenes', quoteElementary: '-yesodi', quoteSecondary: '-chativa-no-activity', quoteHighSchool: '-tichon-no-activity', quoteSecondaryActivity: '-chativa-with-activity', quoteHighSchoolActivity: '-tichon-with-activity' })[invType()] || '-klali';
       return `hatzaat-mchir${suffix}-${dateStr}.${ext}`;
     }
     return `${invType() === 'receipt' ? 'receipt' : 'invoice'}-${(d.number || 'new').replace(/[^\w-]/g, '')}.${ext}`;
