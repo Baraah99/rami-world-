@@ -1708,13 +1708,13 @@
       gaps: { toName_salutation: 4, prices0_activity: 10, activityDetail_closing: 8 },
       layers: { toName: { x: 8, w: 88 } },   /* wide box so the name stays on one line */
     },
-    /* חט״ב עם פעילות — gap between לכבוד→פתיחה = 3px, פעילות→פירוט פעילות = 3px */
+    /* חט״ב עם פעילות — all gap overrides */
     quoteSecondaryActivity: {
-      gaps: { toName_salutation: 3, activity_activityDetail: 3 },
+      gaps: { date_toName: 4, toName_salutation: 3, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 3, activityDetail_closing: 5 },
     },
-    /* תיכון עם פעילות — same gap treatment */
+    /* תיכון עם פעילות — same gap overrides */
     quoteHighSchoolActivity: {
-      gaps: { toName_salutation: 3, activity_activityDetail: 3 },
+      gaps: { date_toName: 4, toName_salutation: 3, salutation_intro: 5, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 3, activityDetail_closing: 5 },
     },
     /* חט״ב ללא פעילות — hide activity & activityDetail, jump straight to closing */
     quoteSecondary: {
