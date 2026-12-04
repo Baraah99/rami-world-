@@ -234,6 +234,7 @@
           <div class="section-title"><h2>${esc(t('routine'))}</h2><button class="btn compact secondary" data-action="navigate" data-view="daily">${esc(t('viewAll'))}</button></div>
           <div class="routine-card">
             <div class="routine-top"><div class="routine-display"><div class="routine-time">${esc(routineTime(now))}</div><span class="tag ${isShowerDay(now) ? '' : 'yellow'}">${isShowerDay(now) ? esc(t('shower')) : esc(t('noShower'))}</span></div><button class="btn secondary compact" data-action="navigate" data-view="calendar">${esc(t('viewCalendar'))}</button></div>
+            ${dailyScheduleMarkup(now)}
           </div>
         </div>
         <div class="card card-pad home-upcoming">
@@ -272,15 +273,19 @@
     return `<div>${tasks.map((task) => `<div class="task ${task.done ? 'done' : ''}"><button class="task-check" aria-label="${esc(t('taskDone'))}" data-action="task-toggle" data-date="${date}" data-id="${task.id}">${task.done ? '✓' : ''}</button><div class="task-time">${esc(task.time || '—')}</div><div class="task-label">${esc(task.text)}${task.note ? `<span class="task-note">📝 ${esc(task.note)}</span>` : ''}</div><button class="delete-link" aria-label="${esc(t('delete'))}" data-action="task-delete" data-date="${date}" data-id="${task.id}">×</button></div>`).join('')}</div>`;
   }
 
+  function dailyScheduleMarkup(date) {
+    const dayEvents = showEventsFor(date);
+    return `<div class="daily-schedule">${dayEvents.length ? dayEvents.map((event) => `<div class="daily-schedule-item"><span class="daily-dot">•</span><span class="daily-time">${esc(event.time || '—')}</span><div><span>${event.simpleEvent ? esc(eventName(event)) : activityParts(event, false).title}</span>${event.simpleEvent ? '' : `<div class="activity-meta">${activityParts(event).meta}</div>`}</div></div>`).join('') : `<p class="page-subtitle">${esc(t('noEvents'))}</p>`}</div>`;
+  }
+
   function dailyPage() {
     const date = state.day;
-    const dayEvents = showEventsFor(date);
     const showerToday = isShowerDay(date);
     return `
       <div class="page-head"><div><h1>${esc(t('routine'))} 📆</h1></div><div class="head-actions"><button class="btn" data-action="open-simple-event" data-date="${date}">${esc(t('newSimpleEvent'))}</button></div></div>
       <div class="date-pager daily-date-pager"><button class="day-arrow" data-action="day-shift" data-step="-1" aria-label="${esc(t('prev'))}">→</button><div><h2>⏱️ ${esc(t('today'))}</h2><p class="page-subtitle">${esc(dateLong(date))}</p></div><button class="day-arrow" data-action="day-shift" data-step="1" aria-label="${esc(t('next'))}">←</button></div>
       <section class="daily-stack">
-        <div class="card card-pad"><div class="section-title"><h2>${esc(t('routine'))}</h2><span class="tag">⏱️</span></div><div class="daily-schedule">${dayEvents.length ? dayEvents.map((event) => { const school = schoolFor(event); return `<div class="daily-schedule-item"><span class="daily-dot">•</span><span class="daily-time">${esc(event.time || '—')}</span><div><span>${event.simpleEvent ? esc(eventName(event)) : activityParts(event, false).title}</span>${event.simpleEvent ? '' : `<div class="activity-meta">${activityParts(event).meta}</div>`}</div></div>`; }).join('') : `<p class="page-subtitle">${esc(t('noEvents'))}</p>`}</div></div>
+        <div class="card card-pad"><div class="section-title"><h2>${esc(t('routine'))}</h2><span class="tag">⏱️</span></div>${dailyScheduleMarkup(date)}</div>
         <div class="card card-pad"><div class="section-title"><h2>${esc(t('quickActions'))}</h2></div><div class="action-row"><button class="btn" data-action="open-event" data-date="${date}">${esc(t('quickAddLecture'))}</button><button class="btn" data-action="open-simple-event" data-date="${date}">${esc(t('newSimpleEvent'))}</button><button class="btn" data-action="toggle-shower" data-date="${date}">${esc(showerToday ? t('postponeShower') : t('markShower'))} 💦</button></div></div>
         <div class="card card-pad"><div class="section-title"><h2>${esc(t('dailyNotes'))}</h2></div><form data-form="notes" data-date="${date}"><textarea name="notes" placeholder="${esc(t('notes'))}">${esc(data.notes[date] || '')}</textarea><div class="form-actions"><button class="btn" type="submit">${esc(t('saveNotes'))}</button></div></form></div>
       </section>`;

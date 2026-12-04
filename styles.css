@@ -1513,3 +1513,6 @@ input[type="checkbox"] { background: transparent; }
   .quote-control-grid { grid-template-columns: minmax(0, 1fr); }
   .quote-layer-choice { padding: 4px 7px; font-size: .67rem; }
 }
+
+/* Home: full day programme under the routine header */
+.routine-card .daily-schedule { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
