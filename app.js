@@ -109,11 +109,18 @@
     ['tasks', 'notes', 'eyes', 'showerOverrides'].forEach((key) => { output[key] = safe[key] && typeof safe[key] === 'object' ? safe[key] : {}; });
     output.quoteDrafts = safe.quoteDrafts && typeof safe.quoteDrafts === 'object' ? safe.quoteDrafts : null;
     output.schools = output.schools.map((school) => ({ country: school.country || school.town || '', contact: '', phone: '', teacher: '', teacherPhone: '', ...school }));
-    output.events = output.events.map((event) => ({
-      docs: [], paid: false, status: 'scheduled', quantity: 1, provider: 'national', type: 'lecture', stage: 'elementary', ...event,
-      type: event.simpleEvent ? 'event' : (event.type === 'activity' ? 'both' : (event.type || 'lecture')),
-      docs: (event.docs || []).map((doc) => ({ ...doc, type: doc.type === 'eligibility' ? 'quote' : doc.type })),
-    }));
+    output.events = output.events.map((event) => {
+      const mapped = {
+        docs: [], status: 'scheduled', quantity: 1, provider: 'national', type: 'lecture', stage: 'elementary', ...event,
+        type: event.simpleEvent ? 'event' : (event.type === 'activity' ? 'both' : (event.type || 'lecture')),
+        docs: (event.docs || []).map((doc) => ({ ...doc, type: doc.type === 'eligibility' ? 'quote' : doc.type })),
+      };
+      /* payments are tracked exclusively in workOrders — strip from events */
+      delete mapped.paid;
+      delete mapped.paidAt;
+      delete mapped.amount;
+      return mapped;
+    });
     return output;
   }
 
@@ -212,11 +219,14 @@
   function homePage() {
     const now = today();
     const future = activeEvents().filter((event) => !event.simpleEvent && event.date >= now && event.status === 'scheduled');
-    const unpaid = activeEvents().filter((event) => !event.simpleEvent && !event.paid);
-    const paid = activeEvents().filter((event) => !event.simpleEvent && event.paid);
     const monthly = activeEvents().filter((event) => !event.simpleEvent && event.date?.slice(0, 7) === now.slice(0, 7));
     const upcoming = future.sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)).slice(0, 4);
     const feeling = data.eyes[now];
+    const orders = Array.isArray(data.workOrders) ? data.workOrders : [];
+    const paidOrders = orders.filter((o) => o.paid);
+    const unpaidOrders = orders.filter((o) => !o.paid);
+    const paidTotal = paidOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+    const unpaidTotal = unpaidOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
     return `
       <section class="hero card">
         <p class="eyebrow">${esc(t('today'))} · ${esc(dateLong(now))}</p>
@@ -227,8 +237,8 @@
       <section class="metrics" style="margin-top:18px">
         ${metric(t('upcomingMetric'), String(future.length), t('scheduled'))}
         ${metric(t('thisMonth'), String(monthly.length), `${t('lecture')} / ${t('activity')}`)}
-        ${metric(t('unpaid'), money(unpaid.reduce((sum, event) => sum + Number(event.amount || 0), 0)), `${unpaid.length} ${t('eventCount')}`)}
-        ${metric(t('paid'), money(paid.reduce((sum, event) => sum + Number(event.amount || 0), 0)), `${paid.length} ${t('eventCount')}`)}
+        ${metric(t('unpaid'), money(unpaidTotal), `${unpaidOrders.length} ${t('eventCount')}`)}
+        ${metric(t('paid'), money(paidTotal), `${paidOrders.length} ${t('eventCount')}`)}
       </section>
       <section class="grid-2">
         <div class="card card-pad">
@@ -265,7 +275,7 @@
   }
 
   function timelineMarkup(event) {
-    return `<div class="timeline-item"><div class="timeline-time">${esc(event.time || '—')}</div><div class="timeline-body"><div class="timeline-title">${esc(eventName(event))}</div><div class="timeline-meta">${esc(schoolFor(event)?.name || '—')} · ${esc(shortDate(event.date))}</div></div>${paymentTag(event)}</div>`;
+    return `<div class="timeline-item"><div class="timeline-time">${esc(event.time || '—')}</div><div class="timeline-body"><div class="timeline-title">${esc(eventName(event))}</div><div class="timeline-meta">${esc(schoolFor(event)?.name || '—')} · ${esc(shortDate(event.date))}</div></div></div>`;
   }
 
   function taskList(date) {
@@ -518,8 +528,7 @@
   function schoolCard(school) {
     const events = data.events.filter((event) => event.schoolId === school.id && !event.simpleEvent && event.status !== 'canceled').sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
     const latest = events[0];
-    const paid = events.length > 0 && events.every((event) => event.paid);
-    const amount = events.reduce((sum, event) => sum + Number(event.amount || 0), 0);
+    const amount = 0; /* payments tracked in workOrders only */
     const rawMapUrl = school.map || (school.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(school.address)}` : '');
     const place = school.country || school.town || '—';
     const field = (label, value) => `<div><b>${esc(label)}</b><div class="school-value">${value}</div></div>`;
@@ -957,9 +966,11 @@
 
   function reportsPage() {
     const filter = state.reportFilter;
-    const events = activeEvents().filter((event) => !event.simpleEvent && (!filter.year || event.date?.startsWith(filter.year)) && (!filter.month || event.date?.startsWith(`${filter.year || new Date().getFullYear()}-${filter.month}`)) && (!filter.date || event.date === filter.date) && (!filter.paid || (filter.paid === 'paid') === Boolean(event.paid)));
-    const total = events.reduce((sum, event) => sum + Number(event.amount || 0), 0);
-    const paid = events.filter((event) => event.paid).reduce((sum, event) => sum + Number(event.amount || 0), 0);
+    const events = activeEvents().filter((event) => !event.simpleEvent && (!filter.year || event.date?.startsWith(filter.year)) && (!filter.month || event.date?.startsWith(`${filter.year || new Date().getFullYear()}-${filter.month}`)) && (!filter.date || event.date === filter.date));
+    const allOrders = Array.isArray(data.workOrders) ? data.workOrders : [];
+    const filteredOrders = allOrders.filter((o) => (!filter.year || o.date?.startsWith(filter.year)) && (!filter.month || o.date?.startsWith(`${filter.year || new Date().getFullYear()}-${pad(Number(filter.month))}`)) && (!filter.date || o.date === filter.date) && (!filter.paid || (filter.paid === 'paid') === Boolean(o.paid)));
+    const total = filteredOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+    const paid = filteredOrders.filter((o) => o.paid).reduce((sum, o) => sum + Number(o.amount || 0), 0);
     const percent = total ? Math.round((paid / total) * 100) : 0;
     const bySchool = data.schools.map((school) => ({ school, count: eventCount(school.id) })).filter((item) => item.count).sort((a, b) => b.count - a.count).slice(0, 5);
     const max = bySchool[0]?.count || 1;
@@ -1009,7 +1020,7 @@
   }
 
   function eventModal(eventId, date) {
-    const event = data.events.find((item) => item.id === eventId) || { type: 'lecture', stage: 'elementary', quantity: 1, provider: 'national', date: date || today(), time: '09:00', amount: '', paid: false, docs: [] };
+    const event = data.events.find((item) => item.id === eventId) || { type: 'lecture', stage: 'elementary', quantity: 1, provider: 'national', date: date || today(), time: '09:00', docs: [] };
     const school = schoolFor(event) || {};
     const mapVal = school.map || '';
     return `${modalHeader(event.id ? t('eventDetails') : t('newEvent'))}<form data-form="event" data-id="${esc(event.id || '')}"><datalist id="school-names">${data.schools.map((item) => `<option value="${esc(item.name)}">`).join('')}</datalist><div class="field-grid two"><div class="field"><label>${esc(t('schoolName'))}</label><input required name="schoolName" list="school-names" value="${esc(school.name || '')}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input required name="country" value="${esc(school.country || school.town || '')}" placeholder="${esc(t('country'))}"></div><div class="field"><label>${esc(t('stage'))}</label><select name="stage">${['elementary','middle','high','parents','women'].map((item) => option(item, t(item), event.stage)).join('')}</select></div><div class="field"><label>${esc(t('type'))}</label><select name="type">${['lecture','both'].map((item) => option(item, typeLabel(item), event.type)).join('')}</select></div><div class="field"><label>${esc(t('quantity'))}</label><select name="quantity">${[1,2,3,4].map((number) => option(number, number, event.quantity)).join('')}</select></div><div class="field"><label>${esc(t('provider'))}</label><select name="provider">${['national','gefen'].map((item) => option(item, providerLabel(item), event.provider)).join('')}</select></div><div class="field"><label>${esc(t('date'))}</label><input required name="date" type="date" value="${esc(event.date)}"></div><div class="field"><label>${esc(t('time'))}</label><input required name="time" type="time" dir="ltr" value="${esc(event.time)}"></div><div class="field"><label>${esc(t('contact'))}</label><input required name="contact" value="${esc(school.contact || '')}"></div><div class="field"><label>${esc(t('phone'))}</label><input required name="phone" type="tel" inputmode="tel" dir="ltr" value="${esc(school.phone || '')}"></div><div class="field"><label>${esc(t('teacher'))}</label><input required name="teacher" value="${esc(school.teacher || '')}"></div><div class="field"><label>${esc(t('teacherPhone'))}</label><input required name="teacherPhone" type="tel" inputmode="tel" dir="ltr" value="${esc(school.teacherPhone || '')}"></div><div class="field full"><label>${data.settings.lang === 'ar' ? 'رابط الخريطة (اختياري)' : 'Map link (optional)'}</label><input name="map" type="url" dir="ltr" placeholder="https://..." value="${esc(mapVal)}"><small class="help">${data.settings.lang === 'ar' ? 'اتركه فارغًا للفتح بالاسم أو العنوان' : 'Leave empty to open by name or address'}</small></div><div class="field full"><label>${esc(t('documentsFor'))}</label><div class="lecture-document-list" data-lecture-document-list>${lectureDocumentRow()}</div><button class="btn compact secondary" type="button" data-action="add-lecture-document">＋ ${esc(t('addAnotherDocument'))}</button><small class="help">${esc(t('documentRowsHint'))}</small></div></div><div class="modal-error" aria-live="polite"></div><div class="form-actions"><button type="button" class="btn secondary" data-action="close-modal">${esc(t('cancel'))}</button><button type="submit" class="btn">${esc(t('save'))}</button></div></form>`;
@@ -1171,7 +1182,7 @@
       return;
     }
     if (action === 'toggle-report-sort') { state.reportSort = state.reportSort === 'newest' ? 'oldest' : 'newest'; render(); return; }
-    if (action === 'payment-toggle') { const entry = findEvent(idValue); if (entry) { entry.paid = !entry.paid; entry.paidAt = entry.paid ? today() : ''; commit(entry.paid ? t('paid') : t('unpaid')); } return; }
+    /* payment-toggle on events removed — payments tracked in workOrders only */
     if (action === 'add-lecture-document') {
       const list = button.closest('.field')?.querySelector('[data-lecture-document-list]');
       if (list) list.insertAdjacentHTML('beforeend', lectureDocumentRow());
@@ -1249,7 +1260,7 @@
         if (!school && existing) school = schoolFor(existing);
         const schoolValues = { name: schoolNameInput, country: value('country'), town: value('country'), contact: value('contact'), phone: value('phone'), teacher: value('teacher'), teacherPhone: value('teacherPhone'), map: value('map') };
         if (!school) { school = { id: id('school'), address: '', map: '', notes: '', ...schoolValues }; data.schools.push(school); } else Object.assign(school, schoolValues);
-        const payload = { id: existing?.id || id('event'), schoolId: school.id, title: existing?.title || '', stage: value('stage') || 'elementary', type: value('type') || 'lecture', quantity: Number(value('quantity') || 1), provider: value('provider') || 'national', date, time, amount: existing?.amount || 0, status: existing?.status || 'scheduled', paid: existing?.paid || false, paidAt: existing?.paidAt || '', docs: [...(existing?.docs || [])] };
+        const payload = { id: existing?.id || id('event'), schoolId: school.id, title: existing?.title || '', stage: value('stage') || 'elementary', type: value('type') || 'lecture', quantity: Number(value('quantity') || 1), provider: value('provider') || 'national', date, time, status: existing?.status || 'scheduled', docs: [...(existing?.docs || [])] };
         if (existing) Object.assign(existing, payload); else data.events.push(payload);
         const savedEvent = existing || payload;
         const added = uploads.map((entry) => ({ file: entry.file, doc: { id: id('doc'), type: entry.type, name: '', done: false } }));
@@ -1266,7 +1277,7 @@
       const title = value('title'); const date = value('date'); const time = value('time');
       if (!title || !date || !time) return error(t('simpleEventRequired'));
       const existing = findEvent(form.dataset.id);
-      const payload = { id: existing?.id || id('event'), title, date, time, schoolId: '', type: 'event', stage: '', quantity: 1, provider: '', amount: 0, status: existing?.status || 'scheduled', paid: false, paidAt: '', docs: [], simpleEvent: true };
+      const payload = { id: existing?.id || id('event'), title, date, time, schoolId: '', type: 'event', stage: '', quantity: 1, provider: '', status: existing?.status || 'scheduled', docs: [], simpleEvent: true };
       if (existing) Object.assign(existing, payload); else data.events.push(payload);
       state.modal = null; commit(existing ? t('simpleEventUpdated') : t('simpleEventAdded')); return;
     }
