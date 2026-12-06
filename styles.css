@@ -1516,3 +1516,15 @@ input[type="checkbox"] { background: transparent; }
 
 /* Home: full day programme under the routine header */
 .routine-card .daily-schedule { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
+
+/* ── הזמנות עבודה / Work Orders ───────────────── */
+.work-order-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  grid-template-columns: unset !important;
+}
+.wo-info { flex: 1 1 220px; }
+.wo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wo-folder { font-style: italic; color: var(--muted); }

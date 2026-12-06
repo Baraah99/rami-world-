@@ -94,7 +94,7 @@
     version: 2,
     settings: { lang: 'ar', theme: 'light', textSize: 0 },
     profile: { firstShower: '2026-11-30' },
-    schools: [], events: [], tasks: {}, notes: {}, eyes: {}, showerOverrides: {}, media: [], designs: [], designFiles: [], quoteDrafts: null,
+    schools: [], events: [], tasks: {}, notes: {}, eyes: {}, showerOverrides: {}, media: [], designs: [], designFiles: [], quoteDrafts: null, workOrders: [],
   });
 
   function hydrate(input) {
@@ -105,7 +105,7 @@
     delete output.settings.driveUrl;
     output.profile = { ...base.profile, ...(safe.profile || {}) };
     output.profile.firstShower = '2026-11-30';
-    ['schools', 'events', 'media', 'designs', 'designFiles'].forEach((key) => { output[key] = Array.isArray(safe[key]) ? safe[key] : []; });
+    ['schools', 'events', 'media', 'designs', 'designFiles', 'workOrders'].forEach((key) => { output[key] = Array.isArray(safe[key]) ? safe[key] : []; });
     ['tasks', 'notes', 'eyes', 'showerOverrides'].forEach((key) => { output[key] = safe[key] && typeof safe[key] === 'object' ? safe[key] : {}; });
     output.quoteDrafts = safe.quoteDrafts && typeof safe.quoteDrafts === 'object' ? safe.quoteDrafts : null;
     output.schools = output.schools.map((school) => ({ country: school.country || school.town || '', contact: '', phone: '', teacher: '', teacherPhone: '', ...school }));
@@ -127,7 +127,8 @@
     day: ymd(new Date()), selectedDate: ymd(new Date()), calendarMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     calendarMode: 'month', eventFilter: { query: '', stage: '', paid: '', provider: '', country: '' }, paymentFilter: { query: '', state: '', country: '' }, paymentSort: 'newest', reportSort: 'newest', docFilter: { query: '', type: '', country: '' }, reportFilter: { year: '', month: '', date: '', paid: '' }, mediaEventId: '', mediaFilter: { query: '', stage: '', country: '', provider: '' }, docSchoolId: '',
     modal: null, mobileMore: false, schoolFilter: { query: '', stage: '', paid: '' }, schoolSort: 'alpha', eventSort: 'date', designEditorId: '', quoteSelectedLayer: 'toName',
-    schoolPage: 0, eventPage: 0, paymentPage: 0, docPage: 0, reportPage: 0,
+    schoolPage: 0, eventPage: 0, paymentPage: 0, docPage: 0, reportPage: 0, workOrderPage: 0,
+    workOrderFilter: { state: '', country: '' }, docWorkOrderFolder: false,
   };
   const PAGE_SIZE = 10;
 
@@ -554,7 +555,7 @@
     const entries = data.events.filter((event) => {
       if (event.simpleEvent) return false;
       const haystack = `${schoolFor(event)?.name || ''} ${event.title || ''}`.toLowerCase();
-      return (!filter.query || haystack.includes(filter.query.toLowerCase())) && (!filter.country || (schoolFor(event)?.country || schoolFor(event)?.town || '') === filter.country) && (!filter.stage || filter.stage === (event.stage || 'elementary')) && (!filter.provider || filter.provider === (event.provider || 'national')) && (!filter.paid || (filter.paid === 'paid') === Boolean(event.paid));
+      return (!filter.query || haystack.includes(filter.query.toLowerCase())) && (!filter.country || (schoolFor(event)?.country || schoolFor(event)?.town || '') === filter.country) && (!filter.stage || filter.stage === (event.stage || 'elementary')) && (!filter.provider || filter.provider === (event.provider || 'national'));
     }).sort((a, b) => {
       if (state.eventSort === 'stage') {
         const sA = stageOrder[a.stage || 'elementary'] ?? 99;
@@ -572,30 +573,64 @@
     const now = today();
     const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.eventSort === 'date' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="date">التاريخ</button><button class="btn compact ${state.eventSort === 'stage' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="stage">المرحلة</button><button class="btn compact ${state.eventSort === 'alpha' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="alpha">أ-ي</button></div>`;
     const { slice: eventSlice, pagerHtml: eventPager } = paginate(entries, state.eventPage, 'eventPage');
-    return `<div class="page-head"><div><h1>${esc(t('events'))} 🎯</h1><p class="page-subtitle">${active.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-event">${esc(t('newEvent'))}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(t('upcomingMetric'), String(active.filter((event) => event.date >= now).length))}${metric(t('thisMonth'), String(active.filter((event) => event.date.slice(0, 7) === now.slice(0, 7)).length))}${metric(t('lecturesMetric'), String(active.filter((event) => event.type !== 'activity').length))}${metric(t('activitiesMetric'), String(active.filter((event) => event.type !== 'lecture').length))}</section><form class="filter-bar card" data-form="event-filter"><div class="field"><label>${esc(t('search'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country)}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('stage'))}</label><select name="stage"><option value="">${esc(t('all'))}</option>${option('elementary', t('elementary'), filter.stage)}${option('middle', t('middle'), filter.stage)}${option('high', t('high'), filter.stage)}${option('parents', t('parents'), filter.stage)}${option('women', t('women'), filter.stage)}</select></div><div class="field filter-short"><label>${esc(t('paymentStatus'))}</label><select name="paidState"><option value="">${esc(t('all'))}</option>${option('paid', t('paid'), filter.paid)}${option('unpaid', t('unpaid'), filter.paid)}</select></div><div class="field filter-short"><label>${esc(t('provider'))}</label><select name="provider"><option value="">${esc(t('all'))}</option>${option('national', providerLabel('national'), filter.provider)}${option('gefen', providerLabel('gefen'), filter.provider)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form>${sortBar}<section class="list">${entries.length ? eventSlice.map(eventCard).join('') : empty('🗓️', t('noEvents'), `<button class="btn" data-action="open-event">${esc(t('newEvent'))}</button>`)}</section>${eventPager}`;
+    return `<div class="page-head"><div><h1>${esc(t('events'))} 🎯</h1><p class="page-subtitle">${active.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-event">${esc(t('newEvent'))}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(t('upcomingMetric'), String(active.filter((event) => event.date >= now).length))}${metric(t('thisMonth'), String(active.filter((event) => event.date.slice(0, 7) === now.slice(0, 7)).length))}${metric(t('lecturesMetric'), String(active.filter((event) => event.type !== 'activity').length))}${metric(t('activitiesMetric'), String(active.filter((event) => event.type !== 'lecture').length))}</section><form class="filter-bar card" data-form="event-filter"><div class="field"><label>${esc(t('search'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country)}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('stage'))}</label><select name="stage"><option value="">${esc(t('all'))}</option>${option('elementary', t('elementary'), filter.stage)}${option('middle', t('middle'), filter.stage)}${option('high', t('high'), filter.stage)}${option('parents', t('parents'), filter.stage)}${option('women', t('women'), filter.stage)}</select></div><div class="field filter-short"><label>${esc(t('provider'))}</label><select name="provider"><option value="">${esc(t('all'))}</option>${option('national', providerLabel('national'), filter.provider)}${option('gefen', providerLabel('gefen'), filter.provider)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form>${sortBar}<section class="list">${entries.length ? eventSlice.map(eventCard).join('') : empty('🗓️', t('noEvents'), `<button class="btn" data-action="open-event">${esc(t('newEvent'))}</button>`)}</section>${eventPager}`;
   }
 
   function eventCard(event) {
     const school = schoolFor(event);
     const schoolCount = data.events.filter((item) => item.schoolId === event.schoolId && !item.simpleEvent && item.status !== 'canceled').length;
-    return `<article class="event-card card"><div class="event-head"><div><div class="activity-title">${activityParts(event, false).title}</div><div class="activity-meta">${activityParts(event).meta}</div></div><div class="event-head-right">${paymentTag(event)}<span class="event-date-tag">${esc(shortDate(event.date))}</span></div></div><div class="event-summary"><span class="tag">${esc(typeLabel(event.type))} ×${esc(event.quantity || 1)}</span><span class="tag">${esc(t(event.stage || 'elementary'))}</span><span class="tag yellow">${esc(providerLabel(event.provider))}</span></div><div class="event-footer"><strong class="event-amount">${esc(money(event.amount))}</strong><div class="inline-actions event-actions"><button class="btn compact secondary" aria-label="${esc(t('documents'))}" data-action="navigate" data-view="documents"><span class="bi">▧</span><span class="bl"> ${esc(t('documents'))}</span></button><button class="btn compact secondary" aria-label="${esc(t('media'))}" data-action="navigate" data-view="media"><span class="bi">▣</span><span class="bl"> ${esc(t('media'))}</span></button>${school?.phone ? `<a class="btn compact secondary" aria-label="${esc(t('call'))}" dir="ltr" href="tel:${esc(school.phone)}"><span class="bi">☎</span><span class="bl"> ${esc(t('call'))}</span></a>` : ''}<button class="btn compact secondary" aria-label="${esc(t('edit'))}" data-action="open-event" data-id="${event.id}"><span class="bi">✎</span><span class="bl"> ${esc(t('edit'))}</span></button><button class="btn compact ${event.paid ? 'secondary' : 'tone-yellow'}" data-action="payment-toggle" data-id="${event.id}">${esc(event.paid ? t('markUnpaid') : t('markPaid'))}</button><button class="btn compact danger" data-action="confirm-delete" data-kind="event" data-id="${event.id}">×</button></div></div></article>`;
+    return `<article class="event-card card"><div class="event-head"><div><div class="activity-title">${activityParts(event, false).title}</div><div class="activity-meta">${activityParts(event).meta}</div></div><div class="event-head-right"><span class="event-date-tag">${esc(shortDate(event.date))}</span></div></div><div class="event-summary"><span class="tag">${esc(typeLabel(event.type))} ×${esc(event.quantity || 1)}</span><span class="tag">${esc(t(event.stage || 'elementary'))}</span><span class="tag yellow">${esc(providerLabel(event.provider))}</span></div><div class="event-footer"><div class="inline-actions event-actions"><button class="btn compact secondary" aria-label="${esc(t('documents'))}" data-action="navigate" data-view="documents"><span class="bi">▧</span><span class="bl"> ${esc(t('documents'))}</span></button><button class="btn compact secondary" aria-label="${esc(t('media'))}" data-action="navigate" data-view="media"><span class="bi">▣</span><span class="bl"> ${esc(t('media'))}</span></button>${school?.phone ? `<a class="btn compact secondary" aria-label="${esc(t('call'))}" dir="ltr" href="tel:${esc(school.phone)}"><span class="bi">☎</span><span class="bl"> ${esc(t('call'))}</span></a>` : ''}<button class="btn compact secondary" aria-label="${esc(t('edit'))}" data-action="open-event" data-id="${event.id}"><span class="bi">✎</span><span class="bl"> ${esc(t('edit'))}</span></button><button class="btn compact danger" data-action="confirm-delete" data-kind="event" data-id="${event.id}">×</button></div></div></article>`;
   }
 
+  /* ── הזמנות עבודה / Work Orders page ── */
   function paymentsPage() {
-    const entries = activeEvents().filter((event) => !event.simpleEvent);
-    const agreed = entries.reduce((sum, event) => sum + Number(event.amount || 0), 0);
-    const received = entries.filter((event) => event.paid).reduce((sum, event) => sum + Number(event.amount || 0), 0);
-    const filter = state.paymentFilter;
-    const results = entries.filter((event) => {
-      const found = `${schoolFor(event)?.name || ''} ${event.title || ''}`.toLowerCase().includes(filter.query.toLowerCase());
-      return found && (!filter.country || (schoolFor(event)?.country || schoolFor(event)?.town || '') === filter.country) && (!filter.state || (filter.state === 'paid') === Boolean(event.paid));
-    }).sort((a, b) => state.paymentSort === 'oldest' ? `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`) : `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
-    const { slice: paySlice, pagerHtml: payPager } = paginate(results, state.paymentPage, 'paymentPage');
-    return `<div class="page-head"><div><p class="eyebrow">${esc(t('payments'))}</p><h1>${esc(t('payments'))}</h1><p class="page-subtitle">${esc(t('paymentState'))}</p></div></div><section class="metrics" style="margin-bottom:18px">${metric(t('agreed'), money(agreed))}${metric(t('received'), money(received))}${metric(t('unpaid'), money(agreed - received))}${metric(t('events'), String(entries.length))}</section><form class="filter-bar card" data-form="payment-filter"><div class="field"><label>${esc(t('search'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country)}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('status'))}</label><select name="state"><option value="">${esc(t('all'))}</option>${option('paid', t('paid'), filter.state)}${option('unpaid', t('unpaid'), filter.state)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button><button class="btn secondary" type="button" data-action="toggle-payment-sort">${state.paymentSort === 'newest' ? '↓ الأحدث أولاً' : '↑ الأقدم أولاً'}</button></form><section class="card card-pad documents-list">${results.length ? paySlice.map(paymentRow).join('') : empty('₪', t('noEvents'))}</section>${payPager}`;
+    const ar = data.settings.lang === 'ar';
+    const orders = Array.isArray(data.workOrders) ? data.workOrders : [];
+    const filter = state.workOrderFilter || { state: '', country: '' };
+    const agreed = orders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+    const received = orders.filter((o) => o.paid).reduce((sum, o) => sum + Number(o.amount || 0), 0);
+    const countries = [...new Set(orders.map((o) => o.country).filter(Boolean))].sort((a, b) => a.localeCompare(b, locale()));
+    const countryOpts = countries.map((c) => option(c, c, filter.country)).join('');
+    const results = orders.filter((o) => {
+      const matchCountry = !filter.country || o.country === filter.country;
+      const matchState = !filter.state || (filter.state === 'paid') === Boolean(o.paid);
+      return matchCountry && matchState;
+    }).slice().sort((a, b) => state.paymentSort === 'oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+    const { slice: woSlice, pagerHtml: woPager } = paginate(results, state.workOrderPage || 0, 'workOrderPage');
+    const title = ar ? 'הזמנות עבודה' : 'Work Orders';
+    const addLabel = ar ? '＋ הזמנת עבודה חדשה' : '＋ New Work Order';
+    return `<div class="page-head"><div><h1>${esc(title)} 📋</h1><p class="page-subtitle">${ar ? 'إدارة הזמנות העבודה' : 'Manage work orders'}</p></div><div class="head-actions"><button class="btn" data-action="open-work-order">${esc(addLabel)}</button></div></div>
+<section class="metrics" style="margin-bottom:18px">${metric(ar ? 'الإجمالي المتفق' : 'Agreed', money(agreed))}${metric(ar ? 'المدفوع' : 'Paid', money(received))}${metric(ar ? 'غير مدفوع' : 'Unpaid', money(agreed - received))}${metric(ar ? 'العدد' : 'Count', String(orders.length))}</section>
+<form class="filter-bar card" data-form="work-order-filter">
+  <div class="field filter-short"><label>${ar ? 'البلد' : 'Country'}</label><select name="country"><option value="">${ar ? 'الكل' : 'All'}</option>${countryOpts}</select></div>
+  <div class="field filter-short"><label>${ar ? 'الحالة' : 'Status'}</label><select name="state"><option value="">${ar ? 'الكل' : 'All'}</option>${option('paid', ar ? 'مدفوع' : 'Paid', filter.state)}${option('unpaid', ar ? 'غير مدفوع' : 'Unpaid', filter.state)}</select></div>
+  <button class="btn secondary" type="submit">${ar ? 'تصفية' : 'Filter'}</button>
+  <button class="btn secondary" type="button" data-action="toggle-payment-sort">${state.paymentSort === 'newest' ? '↓' : '↑'} ${ar ? 'الأحدث' : 'Date'}</button>
+</form>
+<section class="card card-pad documents-list">${results.length ? woSlice.map(workOrderRow).join('') : empty('📋', ar ? 'לא קיימות הזמנות עבודה' : 'No work orders yet', `<button class="btn compact" data-action="open-work-order">${esc(addLabel)}</button>`)}</section>${woPager}`;
+  }
+
+  function workOrderRow(order) {
+    const ar = data.settings.lang === 'ar';
+    const folderName = `הזמנות עבודה`;
+    const fileName = `${order.country || '—'} - ${order.date}`;
+    return `<div class="payment-row work-order-row">
+      <div class="wo-info">
+        <div class="activity-title">📋 ${esc(order.country || '—')} · ${esc(shortDate(order.date))}</div>
+        <div class="activity-meta">${esc(ar ? 'מסמכים' : 'Folder')}: <span class="wo-folder">${esc(folderName)}</span> · ${esc(fileName)}</div>
+        <div class="activity-meta"><strong>${esc(money(order.amount))}</strong></div>
+      </div>
+      <div class="wo-actions">
+        <span class="${order.paid ? 'tag green' : 'tag yellow'}">${esc(order.paid ? (ar ? 'مدفوع ✓' : 'Paid ✓') : (ar ? 'غير مدفوع ◷' : 'Unpaid ◷'))}</span>
+        <button class="btn compact ${order.paid ? 'secondary' : 'tone-yellow'}" data-action="work-order-toggle" data-id="${esc(order.id)}">${esc(order.paid ? (ar ? 'تسجيل كغير مدفوع' : 'Mark unpaid') : (ar ? 'تسجيل كمدفوع' : 'Mark paid'))}</button>
+        ${order.url ? `<a class="btn compact secondary" href="${esc(order.url)}" target="_blank" rel="noopener">${ar ? 'فتح الملف' : 'Open file'}</a>` : ''}
+        <button class="btn compact secondary" data-action="open-work-order" data-id="${esc(order.id)}">✎</button>
+        <button class="btn compact danger" data-action="confirm-delete" data-kind="workorder" data-id="${esc(order.id)}">×</button>
+      </div>
+    </div>`;
   }
 
   function paymentRow(event) {
-    const school = schoolFor(event);
     return `<div class="payment-row"><div><div class="activity-title">${activityParts(event, false).title}</div><div class="activity-meta">${activityParts(event, false).meta}</div></div><span class="payment-date">${esc(shortDate(event.date))}</span><strong class="event-amount">${esc(money(event.amount))}</strong><span class="${event.paid ? 'tag green' : 'tag yellow'}">${esc(event.paid ? t('paid') : t('unpaid'))}</span><button class="btn compact ${event.paid ? 'secondary' : 'tone-yellow'}" data-action="payment-toggle" data-id="${event.id}">${esc(event.paid ? t('markUnpaid') : t('markPaid'))}</button></div>`;
   }
 
@@ -612,11 +647,13 @@
   function dfFolderName(kind) { return ({ receipt: 'קבלות', invoice: 'חשבונות', quote: 'הצעות' })[kind] || kind; }
   function designFoldersHtml() {
     const ar = data.settings.lang === 'ar';
-    const cards = DESIGN_KINDS.map((kind) => {
+    const designCards = DESIGN_KINDS.map((kind) => {
       const n = data.designFiles.filter((f) => f.kind === kind).length;
       return `<button class="lecture-folder-card" data-action="open-design-folder" data-kind="${kind}"><span class="folder-icon" aria-hidden="true">🧾</span><span class="folder-copy"><span class="folder-title">${esc(dfLabel(kind))}</span><span class="folder-meta">PDF · PNG</span></span><span class="folder-open">${n} ${esc(t('total'))} ←</span></button>`;
     }).join('');
-    return `<h2 class="section-title" style="margin:6px 0 10px">${ar ? 'ملفات التصاميم' : 'Design files'}</h2><section class="lecture-folders" style="margin-bottom:22px">${cards}</section><h2 class="section-title" style="margin:6px 0 10px">${ar ? 'مستندات المدارس' : 'School documents'}</h2>`;
+    const woCount = Array.isArray(data.workOrders) ? data.workOrders.length : 0;
+    const woCard = `<button class="lecture-folder-card" data-action="open-workorder-folder"><span class="folder-icon" aria-hidden="true">📋</span><span class="folder-copy"><span class="folder-title">הזמנות עבודה</span><span class="folder-meta">${ar ? 'ملفات הזמנות العمل' : 'Work order files'}</span></span><span class="folder-open">${woCount} ${esc(t('total'))} ←</span></button>`;
+    return `<h2 class="section-title" style="margin:6px 0 10px">${ar ? 'ملفات التصاميم' : 'Design files'}</h2><section class="lecture-folders" style="margin-bottom:22px">${designCards}</section><h2 class="section-title" style="margin:6px 0 10px">הזמנות עבודה</h2><section class="lecture-folders" style="margin-bottom:22px">${woCard}</section><h2 class="section-title" style="margin:6px 0 10px">${ar ? 'مستندات المدارس' : 'School documents'}</h2>`;
   }
   function designFolderView() {
     const kind = state.docDesignKind;
@@ -625,8 +662,20 @@
     return `<div class="page-head media-detail-head"><div><button class="back-link" data-action="close-design-folder">← ${esc(t('documents'))}</button><h1>${esc(dfLabel(kind))}</h1><p class="page-subtitle">${files.length} ${esc(t('total'))}</p></div></div><section class="card card-pad documents-list">${files.length ? rows : empty('▧', t('noItems'), '')}</section>`;
   }
 
+  function workOrderFolderView() {
+    const ar = data.settings.lang === 'ar';
+    const orders = Array.isArray(data.workOrders) ? data.workOrders : [];
+    const rows = orders.slice().sort((a, b) => b.date.localeCompare(a.date)).map((o) => {
+      const paidTag = `<span class="${o.paid ? 'tag green' : 'tag yellow'}">${esc(o.paid ? (ar ? 'مدفوع ✓' : 'Paid ✓') : (ar ? 'غير مدفوع' : 'Unpaid'))}</span>`;
+      const openBtn = o.url ? `<a class="btn compact secondary" href="${esc(o.url)}" target="_blank" rel="noopener">${ar ? 'فتح الملف' : 'Open file'}</a>` : `<span class="document-status">${ar ? 'لا يوجد ملف' : 'No file'}</span>`;
+      return `<div class="document-row"><div><div class="document-name">📋 ${esc(o.country || '—')} · ${esc(shortDate(o.date))}</div><div class="document-sub">${esc(money(o.amount))} · ${o.fileName || (ar ? 'لم يُرفع ملف' : 'No file uploaded')}</div></div>${paidTag}<div class="inline-actions">${openBtn}<button class="btn compact danger" data-action="confirm-delete" data-kind="workorder" data-id="${esc(o.id)}">×</button></div></div>`;
+    }).join('');
+    return `<div class="page-head media-detail-head"><div><button class="back-link" data-action="close-workorder-folder">← ${esc(t('documents'))}</button><h1>הזמנות עבודה</h1><p class="page-subtitle">${orders.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-work-order">${ar ? '＋ הזמנה חדשה' : '＋ New order'}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(ar ? 'الإجمالي' : 'Total', String(orders.length))}${metric(ar ? 'مدفوع' : 'Paid', String(orders.filter((o) => o.paid).length))}${metric(ar ? 'غير مدفوع' : 'Unpaid', String(orders.filter((o) => !o.paid).length))}</section><section class="card card-pad documents-list">${rows || empty('📋', ar ? 'לא קיימות הזמנות עבודה' : 'No work orders yet', '')}</section>`;
+  }
+
   function documentsPage() {
     if (state.docDesignKind) return designFolderView();
+    if (state.docWorkOrderFolder) return workOrderFolderView();
     const allDocs = data.events.flatMap((event) => docsFor(event).map((doc) => ({ event, doc })));
     const counts = { quote: 0, invoice: 0, receipt: 0, workOrder: 0, other: 0 };
     allDocs.forEach(({ doc }) => { counts[doc.type] = (counts[doc.type] || 0) + 1; });
@@ -942,6 +991,7 @@
     if (modal.type === 'simple-event') body = simpleEventModal(modal.id, modal.date);
     if (modal.type === 'task') body = taskModal(modal.date);
     if (modal.type === 'document') body = documentModal(modal.eventId);
+    if (modal.type === 'work-order') body = workOrderModal(modal.id);
     if (modal.type === 'confirm') body = confirmModal(modal);
     return `<div class="modal-layer" data-action="modal-layer"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">${body}</div></div>`;
   }
@@ -964,12 +1014,30 @@
     const event = data.events.find((item) => item.id === eventId) || { type: 'lecture', stage: 'elementary', quantity: 1, provider: 'national', date: date || today(), time: '09:00', amount: '', paid: false, docs: [] };
     const school = schoolFor(event) || {};
     const mapVal = school.map || '';
-    return `${modalHeader(event.id ? t('eventDetails') : t('newEvent'))}<form data-form="event" data-id="${esc(event.id || '')}"><datalist id="school-names">${data.schools.map((item) => `<option value="${esc(item.name)}">`).join('')}</datalist><div class="field-grid two"><div class="field"><label>${esc(t('schoolName'))}</label><input required name="schoolName" list="school-names" value="${esc(school.name || '')}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input required name="country" value="${esc(school.country || school.town || '')}" placeholder="${esc(t('country'))}"></div><div class="field"><label>${esc(t('stage'))}</label><select name="stage">${['elementary','middle','high','parents','women'].map((item) => option(item, t(item), event.stage)).join('')}</select></div><div class="field"><label>${esc(t('type'))}</label><select name="type">${['lecture','both'].map((item) => option(item, typeLabel(item), event.type)).join('')}</select></div><div class="field"><label>${esc(t('quantity'))}</label><select name="quantity">${[1,2,3,4].map((number) => option(number, number, event.quantity)).join('')}</select></div><div class="field"><label>${esc(t('provider'))}</label><select name="provider">${['national','gefen'].map((item) => option(item, providerLabel(item), event.provider)).join('')}</select></div><div class="field"><label>${esc(t('date'))}</label><input required name="date" type="date" value="${esc(event.date)}"></div><div class="field"><label>${esc(t('time'))}</label><input required name="time" type="time" dir="ltr" value="${esc(event.time)}"></div><div class="field"><label>${esc(t('contact'))}</label><input required name="contact" value="${esc(school.contact || '')}"></div><div class="field"><label>${esc(t('phone'))}</label><input required name="phone" type="tel" inputmode="tel" dir="ltr" value="${esc(school.phone || '')}"></div><div class="field"><label>${esc(t('teacher'))}</label><input required name="teacher" value="${esc(school.teacher || '')}"></div><div class="field"><label>${esc(t('teacherPhone'))}</label><input required name="teacherPhone" type="tel" inputmode="tel" dir="ltr" value="${esc(school.teacherPhone || '')}"></div><div class="field"><label>${esc(t('amount'))}</label><input required name="amount" min="0" inputmode="decimal" type="number" value="${esc(event.amount)}"></div><div class="field"><label>${esc(t('paymentStatus'))}</label><select name="paidStatus">${option('paid', t('paid'), event.paid ? 'paid' : 'unpaid')}${option('unpaid', t('unpaid'), event.paid ? 'paid' : 'unpaid')}</select></div><div class="field full"><label>${data.settings.lang === 'ar' ? 'رابط الخريطة (اختياري)' : 'Map link (optional)'}</label><input name="map" type="url" dir="ltr" placeholder="https://..." value="${esc(mapVal)}"><small class="help">${data.settings.lang === 'ar' ? 'اتركه فارغًا للفتح بالاسم أو العنوان' : 'Leave empty to open by name or address'}</small></div><div class="field full"><label>${esc(t('documentsFor'))}</label><div class="lecture-document-list" data-lecture-document-list>${lectureDocumentRow()}</div><button class="btn compact secondary" type="button" data-action="add-lecture-document">＋ ${esc(t('addAnotherDocument'))}</button><small class="help">${esc(t('documentRowsHint'))}</small></div></div><div class="modal-error" aria-live="polite"></div><div class="form-actions"><button type="button" class="btn secondary" data-action="close-modal">${esc(t('cancel'))}</button><button type="submit" class="btn">${esc(t('save'))}</button></div></form>`;
+    return `${modalHeader(event.id ? t('eventDetails') : t('newEvent'))}<form data-form="event" data-id="${esc(event.id || '')}"><datalist id="school-names">${data.schools.map((item) => `<option value="${esc(item.name)}">`).join('')}</datalist><div class="field-grid two"><div class="field"><label>${esc(t('schoolName'))}</label><input required name="schoolName" list="school-names" value="${esc(school.name || '')}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input required name="country" value="${esc(school.country || school.town || '')}" placeholder="${esc(t('country'))}"></div><div class="field"><label>${esc(t('stage'))}</label><select name="stage">${['elementary','middle','high','parents','women'].map((item) => option(item, t(item), event.stage)).join('')}</select></div><div class="field"><label>${esc(t('type'))}</label><select name="type">${['lecture','both'].map((item) => option(item, typeLabel(item), event.type)).join('')}</select></div><div class="field"><label>${esc(t('quantity'))}</label><select name="quantity">${[1,2,3,4].map((number) => option(number, number, event.quantity)).join('')}</select></div><div class="field"><label>${esc(t('provider'))}</label><select name="provider">${['national','gefen'].map((item) => option(item, providerLabel(item), event.provider)).join('')}</select></div><div class="field"><label>${esc(t('date'))}</label><input required name="date" type="date" value="${esc(event.date)}"></div><div class="field"><label>${esc(t('time'))}</label><input required name="time" type="time" dir="ltr" value="${esc(event.time)}"></div><div class="field"><label>${esc(t('contact'))}</label><input required name="contact" value="${esc(school.contact || '')}"></div><div class="field"><label>${esc(t('phone'))}</label><input required name="phone" type="tel" inputmode="tel" dir="ltr" value="${esc(school.phone || '')}"></div><div class="field"><label>${esc(t('teacher'))}</label><input required name="teacher" value="${esc(school.teacher || '')}"></div><div class="field"><label>${esc(t('teacherPhone'))}</label><input required name="teacherPhone" type="tel" inputmode="tel" dir="ltr" value="${esc(school.teacherPhone || '')}"></div><div class="field full"><label>${data.settings.lang === 'ar' ? 'رابط الخريطة (اختياري)' : 'Map link (optional)'}</label><input name="map" type="url" dir="ltr" placeholder="https://..." value="${esc(mapVal)}"><small class="help">${data.settings.lang === 'ar' ? 'اتركه فارغًا للفتح بالاسم أو العنوان' : 'Leave empty to open by name or address'}</small></div><div class="field full"><label>${esc(t('documentsFor'))}</label><div class="lecture-document-list" data-lecture-document-list>${lectureDocumentRow()}</div><button class="btn compact secondary" type="button" data-action="add-lecture-document">＋ ${esc(t('addAnotherDocument'))}</button><small class="help">${esc(t('documentRowsHint'))}</small></div></div><div class="modal-error" aria-live="polite"></div><div class="form-actions"><button type="button" class="btn secondary" data-action="close-modal">${esc(t('cancel'))}</button><button type="submit" class="btn">${esc(t('save'))}</button></div></form>`;
   }
 
   function simpleEventModal(eventId, date) {
     const event = findEvent(eventId) || { title: '', date: date || today(), time: '09:00' };
     return `${modalHeader(event.id ? t('eventDetails') : t('newSimpleEvent'))}<form data-form="simple-event" data-id="${esc(event.id || '')}"><div class="field-grid two"><div class="field full"><label>${esc(t('simpleEventName'))}</label><input required autofocus name="title" value="${esc(event.title || '')}"></div><div class="field"><label>${esc(t('time'))}</label><input required name="time" type="time" dir="ltr" value="${esc(event.time || '')}"></div><div class="field"><label>${esc(t('date'))}</label><input required name="date" type="date" value="${esc(event.date || '')}"></div></div><div class="modal-error" aria-live="polite"></div><div class="form-actions"><button type="button" class="btn secondary" data-action="close-modal">${esc(t('cancel'))}</button><button type="submit" class="btn">${esc(t('save'))}</button></div></form>`;
+  }
+
+  function workOrderModal(orderId) {
+    const ar = data.settings.lang === 'ar';
+    const order = (data.workOrders || []).find((o) => o.id === orderId) || { country: '', date: today(), amount: '', paid: false };
+    const isEdit = Boolean(order.id);
+    const titleText = isEdit ? (ar ? 'تعديل הזמנת עבודה' : 'Edit Work Order') : (ar ? 'הזמנת עבודה חדשה' : 'New Work Order');
+    return `${modalHeader(titleText)}<form data-form="work-order" data-id="${esc(order.id || '')}">
+      <div class="field-grid two">
+        <div class="field"><label>${ar ? 'البلد / المنطقة' : 'Country / Area'}</label><input required name="country" value="${esc(order.country || '')}" placeholder="${ar ? 'اسم البلد' : 'Country name'}"></div>
+        <div class="field"><label>${ar ? 'التاريخ' : 'Date'}</label><input required name="date" type="date" value="${esc(order.date || today())}"></div>
+        <div class="field"><label>${ar ? 'المبلغ المتفق عليه (₪)' : 'Agreed amount (₪)'}</label><input required name="amount" type="number" min="0" inputmode="decimal" value="${esc(order.amount || '')}"></div>
+        <div class="field"><label>${ar ? 'حالة الدفع' : 'Payment status'}</label><select name="paidStatus">${option('unpaid', ar ? 'غير مدفوع' : 'Unpaid', order.paid ? 'paid' : 'unpaid')}${option('paid', ar ? 'مدفوع' : 'Paid', order.paid ? 'paid' : 'unpaid')}</select></div>
+        <div class="field full"><label>${ar ? 'رفع ملف הזמנת עבודה (اختياري)' : 'Upload work order file (optional)'}</label><input name="file" type="file"><small class="help">${ar ? 'يُحفظ تلقائياً داخل مجلد "הזמנות עבודה" باسم: البلد - التاريخ' : 'Saved automatically in folder "הזמנות עבודה" named: Country - Date'}</small></div>
+      </div>
+      <div class="modal-error" aria-live="polite"></div>
+      <div class="form-actions"><button type="button" class="btn secondary" data-action="close-modal">${ar ? 'إلغاء' : 'Cancel'}</button><button type="submit" class="btn">${ar ? 'حفظ' : 'Save'}</button></div>
+    </form>`;
   }
 
   function taskModal(date) {
@@ -1094,6 +1162,15 @@
     if (action === 'toggle-school-sort') { state.schoolSort = button.dataset.sort; state.schoolPage = 0; render(); return; }
     if (action === 'toggle-event-sort') { state.eventSort = button.dataset.sort; state.eventPage = 0; render(); return; }
     if (action === 'toggle-payment-sort') { state.paymentSort = state.paymentSort === 'newest' ? 'oldest' : 'newest'; render(); return; }
+    if (action === 'open-work-order') { state.modal = { type: 'work-order', id: idValue || '' }; render(); return; }
+    if (action === 'work-order-toggle') {
+      if (!Array.isArray(data.workOrders)) data.workOrders = [];
+      const wo = data.workOrders.find((o) => o.id === idValue);
+      if (wo) { wo.paid = !wo.paid; wo.paidAt = wo.paid ? today() : ''; }
+      const ar = data.settings.lang === 'ar';
+      commit(wo?.paid ? (ar ? 'مدفوع ✓' : 'Paid ✓') : (ar ? 'غير مدفوع' : 'Unpaid'));
+      return;
+    }
     if (action === 'toggle-report-sort') { state.reportSort = state.reportSort === 'newest' ? 'oldest' : 'newest'; render(); return; }
     if (action === 'payment-toggle') { const entry = findEvent(idValue); if (entry) { entry.paid = !entry.paid; entry.paidAt = entry.paid ? today() : ''; commit(entry.paid ? t('paid') : t('unpaid')); } return; }
     if (action === 'add-lecture-document') {
@@ -1112,6 +1189,8 @@
     if (action === 'close-media-folder') { state.mediaEventId = ''; render(); return; }
     if (action === 'open-design-folder') { state.docDesignKind = button.dataset.kind || ''; render(); window.scrollTo(0, 0); return; }
     if (action === 'close-design-folder') { state.docDesignKind = ''; render(); window.scrollTo(0, 0); return; }
+    if (action === 'open-workorder-folder') { state.docWorkOrderFolder = true; state.view = 'documents'; render(); window.scrollTo(0, 0); return; }
+    if (action === 'close-workorder-folder') { state.docWorkOrderFolder = false; render(); window.scrollTo(0, 0); return; }
     if (action === 'open-doc-school') { state.docSchoolId = button.dataset.schoolId || ''; render(); window.scrollTo(0, 0); return; }
     if (action === 'close-doc-school') { state.docSchoolId = ''; render(); window.scrollTo(0, 0); return; }
     if (action === 'open-design-editor') {
@@ -1171,8 +1250,7 @@
         if (!school && existing) school = schoolFor(existing);
         const schoolValues = { name: schoolNameInput, country: value('country'), town: value('country'), contact: value('contact'), phone: value('phone'), teacher: value('teacher'), teacherPhone: value('teacherPhone'), map: value('map') };
         if (!school) { school = { id: id('school'), address: '', map: '', notes: '', ...schoolValues }; data.schools.push(school); } else Object.assign(school, schoolValues);
-        const isPaid = value('paidStatus') === 'paid';
-        const payload = { id: existing?.id || id('event'), schoolId: school.id, title: existing?.title || '', stage: value('stage') || 'elementary', type: value('type') || 'lecture', quantity: Number(value('quantity') || 1), provider: value('provider') || 'national', date, time, amount: Number(value('amount') || 0), status: existing?.status || 'scheduled', paid: isPaid, paidAt: isPaid ? (existing?.paidAt || today()) : '', docs: [...(existing?.docs || [])] };
+        const payload = { id: existing?.id || id('event'), schoolId: school.id, title: existing?.title || '', stage: value('stage') || 'elementary', type: value('type') || 'lecture', quantity: Number(value('quantity') || 1), provider: value('provider') || 'national', date, time, amount: existing?.amount || 0, status: existing?.status || 'scheduled', paid: existing?.paid || false, paidAt: existing?.paidAt || '', docs: [...(existing?.docs || [])] };
         if (existing) Object.assign(existing, payload); else data.events.push(payload);
         const savedEvent = existing || payload;
         const added = uploads.map((entry) => ({ file: entry.file, doc: { id: id('doc'), type: entry.type, name: '', done: false } }));
@@ -1212,9 +1290,29 @@
     if (type === 'notes') { data.notes[form.dataset.date] = value('notes'); commit(t('saved')); return; }
     if (type === 'routine') { const date = form.dataset.date; data.showerOverrides[date] = { ...(data.showerOverrides[date] || {}), time: value('time') }; commit(t('saved')); return; }
     if (type === 'first-shower') { if (value('firstShower')) { data.profile.firstShower = value('firstShower'); commit(t('saved')); } return; }
-    if (type === 'event-filter') { state.eventFilter = { query: value('query'), country: value('country'), stage: value('stage'), paid: value('paidState'), provider: value('provider') }; state.eventPage = 0; render(); return; }
+    if (type === 'event-filter') { state.eventFilter = { query: value('query'), country: value('country'), stage: value('stage'), paid: '', provider: value('provider') }; state.eventPage = 0; render(); return; }
     if (type === 'school-filter') { state.schoolFilter = { query: value('query'), stage: value('stage'), paid: value('paid'), country: value('country') }; state.schoolPage = 0; render(); return; }
     if (type === 'payment-filter') { state.paymentFilter = { query: value('query'), country: value('country'), state: value('state') }; state.paymentPage = 0; render(); return; }
+    if (type === 'work-order-filter') { state.workOrderFilter = { country: value('country'), state: value('state') }; state.workOrderPage = 0; render(); return; }
+    if (type === 'work-order') {
+      const ar = data.settings.lang === 'ar';
+      const country = value('country'); const date = value('date');
+      if (!country || !date) { const err = form.querySelector('.modal-error'); if (err) err.textContent = ar ? 'يرجى إدخال البلد والتاريخ' : 'Please enter country and date.'; return; }
+      if (!Array.isArray(data.workOrders)) data.workOrders = [];
+      const existing = data.workOrders.find((o) => o.id === form.dataset.id);
+      const isPaid = value('paidStatus') === 'paid';
+      const payload = { id: existing?.id || id('wo'), country, date, amount: Number(value('amount') || 0), paid: isPaid, paidAt: isPaid ? (existing?.paidAt || today()) : '', driveId: existing?.driveId || '', url: existing?.url || '', fileName: existing?.fileName || '' };
+      if (existing) Object.assign(existing, payload); else data.workOrders.push(payload);
+      const savedOrder = existing || payload;
+      const file = $('input[name="file"]', form)?.files?.[0];
+      state.modal = null;
+      commit(existing ? (ar ? 'تم التحديث' : 'Updated') : (ar ? 'تمت الإضافة' : 'Added'));
+      if (file) {
+        if (fileProblem(file)) { notify(fileProblem(file)); return; }
+        queueWorkOrderUpload({ file, orderId: savedOrder.id, country: savedOrder.country, date: savedOrder.date });
+      }
+      return;
+    }
     if (type === 'document-filter') { state.docFilter = { query: value('query'), country: value('country'), type: '' }; state.docPage = 0; render(); return; }
     if (type === 'media-filter') { state.mediaFilter = { query: value('query'), country: value('country'), stage: value('stage'), provider: value('provider') }; render(); return; }
     if (type === 'report-filter') { state.reportFilter = { year: value('year'), month: value('month').padStart(2, '0'), date: value('date'), paid: value('paid') }; state.reportPage = 0; render(); return; }
@@ -1257,6 +1355,7 @@
     if (kind === 'document') { const event = findEvent(eventId); if (event) { trashLater(event.docs.find((doc) => doc.id === value)?.driveId); event.docs = event.docs.filter((doc) => doc.id !== value); } }
     if (kind === 'designfile') { trashLater(data.designFiles.find((f) => f.id === value)?.driveId); data.designFiles = data.designFiles.filter((f) => f.id !== value); }
     if (kind === 'design') { data.designs = data.designs.filter((d) => d.id !== value); if (state.designEditorId === value) state.designEditorId = ''; }
+    if (kind === 'workorder') { const wo = (data.workOrders || []).find((o) => o.id === value); if (wo?.driveId) trashLater(wo.driveId); data.workOrders = (data.workOrders || []).filter((o) => o.id !== value); }
     state.modal = null; commit(kind === 'school' ? t('schoolDeleted') : t('deleted'));
     save(0); /* deletions are saved to Drive right away */
   }
@@ -1447,6 +1546,42 @@
     uploads.chain = uploads.chain.then(() => (job.bucket === 'design' ? runDesignUpload(job) : runUpload(job))).catch((failure) => {
       console.error(failure); notify(`${job.file.name}: ${t('errorStorage')}`);
     }).finally(() => { uploads.pending -= 1; updateStatus(); });
+  }
+
+  function queueWorkOrderUpload(job) {
+    uploads.pending += 1; updateStatus();
+    uploads.chain = uploads.chain.then(() => runWorkOrderUpload(job)).catch((failure) => {
+      console.error(failure); notify(`${job.file.name}: ${t('errorStorage')}`);
+    }).finally(() => { uploads.pending -= 1; updateStatus(); });
+  }
+
+  async function runWorkOrderUpload(job) {
+    const { file, orderId, country, date } = job;
+    const ar = data.settings.lang === 'ar';
+    const ext = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
+    const fileName = `${country} - ${date}${ext}`;
+    const folderLabel = 'הזמנות עבודה';
+    const mimeType = file.type || 'application/octet-stream';
+    uploads.name = fileName; uploads.percent = 0; updateStatus();
+    const uploadId = await server('startUpload', { eventId: `work-order-${orderId}`, country: folderLabel, school: folderLabel, lectureName: folderLabel, date, bucket: 'document', label: folderLabel, fileName, mimeType, size: file.size });
+    let offset = 0; let failures = 0; let result;
+    while (!result?.done) {
+      const chunk = await readChunk(file.slice(offset, offset + CHUNK_SIZE));
+      try {
+        result = await server('uploadChunk', uploadId, chunk, offset);
+        failures = 0;
+        if (!result.done) offset = result.next;
+        uploads.percent = result.done ? 100 : Math.floor((offset / file.size) * 100); updateStatus();
+      } catch (failure) {
+        failures += 1;
+        if (failures >= 4) throw failure;
+        await new Promise((resolve) => setTimeout(resolve, failures * 2000));
+      }
+    }
+    if (!Array.isArray(data.workOrders)) data.workOrders = [];
+    const wo = data.workOrders.find((o) => o.id === orderId);
+    if (wo) { if (wo.driveId) trashLater(wo.driveId); Object.assign(wo, { driveId: result.file.id, url: result.file.url, fileName, mimeType }); }
+    save(0); softRender(); notify(ar ? 'تم رفع الملف ✓' : 'File uploaded ✓');
   }
 
   function readChunk(blob) {
