@@ -3,7 +3,7 @@
   'use strict';
 
   const CHUNK_SIZE = 4 * 1024 * 1024; /* must be a multiple of 256 KB */
-  const ICON = 'icon.svg';
+  const ICON = 'logo-new.png';
   const API_URL = 'https://script.google.com/macros/s/AKfycbyuGiuXRp0dpocLglhwqnkRCozyKrH1Xbe35OTlhJeMm8ne4Bxo0DjA-W1k-qTOQ-4/exec';
   const LEGACY_KEY = 'rami-world-data-v2';
   const PASS_KEY = 'rami-world-device-key'; /* password remembered on this device after first sign-in */ /* data saved by the old version in this browser */
@@ -35,7 +35,7 @@
       dailyNotes: 'ملاحظات اليوم', saveNotes: 'حفظ الملاحظات', quickActions: 'إجراءات سريعة ⚡️', quickAddLecture: 'إضافة محاضرة 📚', quickAddEvent: 'إضافة حدث ➕',
       noItems: 'لا يوجد شيء هنا بعد.', noEvents: 'لا توجد محاضرات مطابقة.', noSchools: 'أضف أول مدرسة، ثم أضف المحاضرات والفعاليات لها.',
       eventAdded: 'تمت إضافة المحاضرة', eventUpdated: 'تم تحديث المحاضرة', schoolAdded: 'تمت إضافة المدرسة', schoolUpdated: 'تم تحديث بيانات المدرسة', deleted: 'تم الحذف', saved: 'تم الحفظ',
-      documentsFor: 'مستندات المحاضرة', document: 'المستند', documentType: 'نوع المستند', quote: 'הצעת מחיר', invoice: 'חשבונית', receipt: 'קבלה', workOrder: 'הזמנת עבודה', otherDocument: 'مستند آخر', checked: 'مكتمل', missing: 'ناقص', addDocument: 'إضافة مستند', addAnotherDocument: 'إضافة مستند آخر', removeDocument: 'إزالة', documentRowsHint: 'اختر نوع المستند ثم ارفع الملف بجانبه. يمكنك إضافة أي عدد من الملفات.',
+      documentsFor: 'مستندات المحاضرة', document: 'المستند', documentType: 'نوع المستند', quote: 'הצעת מחיר', invoice: 'חשבונית', receipt: 'קבלה', workOrder: 'הזמנת עבודה', otherDocument: 'مستند آخر', checked: 'مكتمل', missing: 'ناقص', addDocument: 'إضافة مستند 📄', addAnotherDocument: 'إضافة مستند 📄', removeDocument: 'إزالة', documentRowsHint: 'اختر نوع المستند ثم ارفع الملف بجانبه. يمكنك إضافة أي عدد من الملفات.',
       documentAdded: 'تمت إضافة المستند', uploadNames: 'الملفات تُحفظ في Google Drive داخل مجلد المحاضرة.', uploadFile: 'رفع ملف', chooseFile: 'اختر ملفًا من جهازك', openFile: 'فتح الملف', fileAttached: 'تم إرفاق الملف', noFileAttached: 'لم يُرفق ملف بعد', 
       selectEvent: 'اختر المحاضرة', addMedia: 'إضافة وسائط', selectFiles: 'اختر صورًا أو فيديوهات', mediaNote: 'الصور والفيديوهات تُحفظ في Google Drive داخل مجلد المحاضرة نفسها.', mediaAdded: 'تمت إضافة الوسائط', lectureFolders: 'ملفات المحاضرات', openFolder: 'فتح الملف', backToLectures: 'كل المحاضرات', mediaFolderHint: 'اختر ملف محاضرة لعرض وإضافة صورها وفيديوهاتها.', noMediaForLecture: 'لا توجد صور أو فيديوهات لهذه المحاضرة بعد.', addMediaFromDevice: 'رفع صور أو فيديوهات من الجهاز', lectureFolder: 'ملف المحاضرة',
       total: 'الإجمالي', photos: 'صور', videos: 'فيديوهات', topSchools: 'أكثر المدارس نشاطًا', paymentState: 'حالة المدفوعات', monthlyActivity: 'عدد المحاضرات والفعاليات شهريًا', latestActivity: 'آخر الأنشطة',
@@ -126,7 +126,7 @@
     view: 'home',
     day: ymd(new Date()), selectedDate: ymd(new Date()), calendarMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     calendarMode: 'month', eventFilter: { query: '', stage: '', paid: '', provider: '', country: '' }, paymentFilter: { query: '', state: '', country: '' }, paymentSort: 'newest', reportSort: 'newest', docFilter: { query: '', type: '', country: '' }, reportFilter: { year: '', month: '', date: '', paid: '' }, mediaEventId: '', mediaFilter: { query: '', stage: '', country: '', provider: '' }, docSchoolId: '',
-    modal: null, mobileMore: false, schoolFilter: { query: '', stage: '', paid: '' }, schoolSort: 'alpha', eventSort: 'date', designEditorId: '', quoteSelectedLayer: 'toName',
+    modal: null, mobileMore: false, schoolFilter: { query: '', stage: '', provider: '' }, schoolSort: 'newest', eventSort: 'date', designEditorId: '', quoteSelectedLayer: 'toName',
     schoolPage: 0, eventPage: 0, paymentPage: 0, docPage: 0, reportPage: 0, workOrderPage: 0,
     workOrderFilter: { state: '', country: '' }, docWorkOrderFolder: false,
   };
@@ -479,8 +479,8 @@
     const schools = data.schools.filter((school) => {
       const events = data.events.filter((event) => event.schoolId === school.id && !event.simpleEvent && event.status !== 'canceled');
       const stages = events.map((event) => event.stage || 'elementary');
-      const isPaid = events.length > 0 && events.every((event) => event.paid);
-      return (!filter.query || `${school.name} ${school.country || school.town || ''}`.toLowerCase().includes(filter.query.toLowerCase())) && (!filter.country || (school.country || school.town || '') === filter.country) && (!filter.stage || stages.includes(filter.stage)) && (!filter.paid || (filter.paid === 'paid' ? isPaid : !isPaid));
+      const providers = events.map((event) => event.provider || 'national');
+      return (!filter.query || `${school.name} ${school.country || school.town || ''}`.toLowerCase().includes(filter.query.toLowerCase())) && (!filter.country || (school.country || school.town || '') === filter.country) && (!filter.stage || stages.includes(filter.stage)) && (!filter.provider || providers.includes(filter.provider));
     }).sort((a, b) => {
       if (state.schoolSort === 'newest' || state.schoolSort === 'oldest') {
         const lastDate = (school) => data.events.filter((e) => e.schoolId === school.id && !e.simpleEvent && e.status !== 'canceled').reduce((max, e) => (e.date > max ? e.date : max), '');
@@ -498,9 +498,9 @@
       }
       return a.name.localeCompare(b.name, locale());
     });
-    const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.schoolSort === 'alpha' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="alpha">أ-ي</button><button class="btn compact ${state.schoolSort === 'stage' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="stage">المرحلة</button><button class="btn compact ${state.schoolSort === 'newest' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="newest">الأحدث</button><button class="btn compact ${state.schoolSort === 'oldest' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="oldest">الأقدم</button></div>`;
+    const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.schoolSort === 'stage' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="stage">المرحلة</button><button class="btn compact ${state.schoolSort === 'newest' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="newest">الأحدث</button><button class="btn compact ${state.schoolSort === 'oldest' ? '' : 'secondary'}" data-action="toggle-school-sort" data-sort="oldest">الأقدم</button></div>`;
     const { slice: schoolSlice, pagerHtml: schoolPager } = paginate(schools, state.schoolPage, 'schoolPage');
-    return `<div class="page-head"><div><h1>${esc(t('schools'))} 🏫</h1><p class="page-subtitle">${data.schools.length} ${esc(t('total'))}</p></div></div><form class="filter-bar card" data-form="school-filter"><div class="field"><label>${esc(t('schoolName'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('search'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country || '')}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('stage'))}</label><select name="stage"><option value="">${esc(t('all'))}</option>${option('elementary', t('elementary'), filter.stage)}${option('middle', t('middle'), filter.stage)}${option('high', t('high'), filter.stage)}${option('parents', t('parents'), filter.stage)}${option('women', t('women'), filter.stage)}</select></div><div class="field filter-short"><label>${esc(t('paymentStatus'))}</label><select name="paid"><option value="">${esc(t('all'))}</option>${option('paid', t('paid'), filter.paid)}${option('unpaid', t('unpaid'), filter.paid)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form>${sortBar}<section class="list">${schools.length ? schoolSlice.map(schoolCard).join('') : empty('🏫', t('noSchools'))}</section>${schoolPager}`;
+    return `<div class="page-head"><div><h1>${esc(t('schools'))} 🏫</h1><p class="page-subtitle">${data.schools.length} ${esc(t('total'))}</p></div></div><form class="filter-bar card" data-form="school-filter"><div class="field"><label>${esc(t('schoolName'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('search'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country || '')}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('stage'))}</label><select name="stage"><option value="">${esc(t('all'))}</option>${option('elementary', t('elementary'), filter.stage)}${option('middle', t('middle'), filter.stage)}${option('high', t('high'), filter.stage)}${option('parents', t('parents'), filter.stage)}${option('women', t('women'), filter.stage)}</select></div><div class="field filter-short"><label>${esc(t('provider'))}</label><select name="provider"><option value="">${esc(t('all'))}</option>${option('national', providerLabel('national'), filter.provider)}${option('gefen', providerLabel('gefen'), filter.provider)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form>${sortBar}<section class="list">${schools.length ? schoolSlice.map(schoolCard).join('') : empty('🏫', t('noSchools'))}</section>${schoolPager}`;
   }
 
   function waNumber(value) {
@@ -546,7 +546,7 @@
     const gmapsIcon = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.100 2 5 5.100 5 9c0 5.200 7 13 7 13s7-7.800 7-13c0-3.900-3.100-7-7-7z"/><circle cx="12" cy="9" r="2.600" fill="#fff"/></svg>';
     const mapBtns = hasMap ? `<span class="map-icon-btns"><a class="map-icon-btn" href="${esc(gmapsUrl)}" target="_blank" rel="noopener" title="Google Maps" aria-label="Google Maps">${gmapsIcon}</a><a class="map-icon-btn" href="${esc(wazeUrl)}" target="_blank" rel="noopener" title="Waze" aria-label="Waze">${wazeIcon}</a></span>` : '';
     const addressField = `<div class="address-row">${mapBtns}</div>`;
-    return `<article class="event-card card school-card"><div class="event-head"><div><div class="event-title">🏫 ${esc(school.name)}${latest ? ` <span class="school-inline-meta"><span class="tag mini school-meta-larger">📍 ${esc(place)}</span><span class="tag mini school-meta-larger">📚 ${esc(t(latest.stage || 'elementary'))}</span><span class="tag mini school-meta-larger">📋 ${esc(typeLabel(latest.type))} ×${esc(String(latest.quantity || 1))}</span></span>` : ''}</div></div>${events.length ? `<div class="school-head-right"><span class="tag yellow">${esc(providerLabel(latest?.provider || 'national'))}</span><span class="tag ${paid ? 'green' : 'yellow'}">${paid ? '✓ ' + esc(t('paid')) : esc(t('unpaid'))}</span></div>` : ''}</div><div class="school-info">${field(t('contact'), text(school.contact))}${field(t('phone'), phoneValue(school.phone))}${field(t('teacher'), text(school.teacher))}${field(t('teacherPhone'), phoneValue(school.teacherPhone))}<div class="notes-box"><b>${esc(t('notes'))}</b><div class="school-value">${text(school.notes)}</div></div>${addressField}</div><div class="event-footer"><strong class="event-amount">${esc(money(amount))}</strong><div class="inline-actions"><button class="btn compact secondary" data-action="navigate" data-view="documents">▧ ${esc(t('documents'))}</button><button class="btn compact secondary" data-action="navigate" data-view="media">▣ ${esc(t('media'))}</button>${latest ? `<button class="btn compact secondary" data-action="open-event" data-id="${latest.id}">✎ ${esc(t('edit'))}</button>` : `<button class="btn compact secondary" data-action="open-school" data-id="${school.id}">✎ ${esc(t('edit'))}</button>`}<button class="btn compact danger" data-action="confirm-delete" data-kind="school" data-id="${school.id}">× ${esc(t('delete'))}</button></div></div></article>`;
+    return `<article class="event-card card school-card"><div class="event-head"><div><div class="event-title">🏫 ${esc(school.name)}${latest ? ` <span class="school-inline-meta"><span class="tag mini school-meta-larger">📍 ${esc(place)}</span><span class="tag mini school-meta-larger">📚 ${esc(t(latest.stage || 'elementary'))}</span><span class="tag mini school-meta-larger">📋 ${esc(typeLabel(latest.type))} ×${esc(String(latest.quantity || 1))}</span></span>` : ''}</div></div>${events.length ? `<div class="school-head-right"><span class="tag yellow">${esc(providerLabel(latest?.provider || 'national'))}</span></div>` : ''}</div><div class="school-info">${field(t('contact'), text(school.contact))}${field(t('phone'), phoneValue(school.phone))}${field(t('teacher'), text(school.teacher))}${field(t('teacherPhone'), phoneValue(school.teacherPhone))}<div class="notes-box"><b>${esc(t('notes'))}</b><div class="school-value">${text(school.notes)}</div></div>${addressField}</div><div class="event-footer"><strong class="event-amount">${esc(money(amount))}</strong><div class="inline-actions"><button class="btn compact secondary" data-action="navigate" data-view="documents">▧ ${esc(t('documents'))}</button><button class="btn compact secondary" data-action="navigate" data-view="media">▣ ${esc(t('media'))}</button>${latest ? `<button class="btn compact secondary" data-action="open-event" data-id="${latest.id}">✎ ${esc(t('edit'))}</button>` : `<button class="btn compact secondary" data-action="open-school" data-id="${school.id}">✎ ${esc(t('edit'))}</button>`}<button class="btn compact danger" data-action="confirm-delete" data-kind="school" data-id="${school.id}">× ${esc(t('delete'))}</button></div></div></article>`;
   }
 
   function eventsPage() {
@@ -562,16 +562,14 @@
         const sB = stageOrder[b.stage || 'elementary'] ?? 99;
         return sA !== sB ? sA - sB : `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`);
       }
-      if (state.eventSort === 'alpha') {
-        const nA = schoolFor(a)?.name || '';
-        const nB = schoolFor(b)?.name || '';
-        return nA.localeCompare(nB, locale());
+      if (state.eventSort === 'oldest') {
+        return `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`);
       }
       return `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`);
     });
     const active = activeEvents().filter((event) => !event.simpleEvent);
     const now = today();
-    const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.eventSort === 'date' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="date">التاريخ</button><button class="btn compact ${state.eventSort === 'stage' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="stage">المرحلة</button><button class="btn compact ${state.eventSort === 'alpha' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="alpha">أ-ي</button></div>`;
+    const sortBar = `<div class="sort-bar"><span class="sort-label">ترتيب:</span><button class="btn compact ${state.eventSort === 'date' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="date">الأحدث</button><button class="btn compact ${state.eventSort === 'oldest' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="oldest">الأقدم</button><button class="btn compact ${state.eventSort === 'stage' ? '' : 'secondary'}" data-action="toggle-event-sort" data-sort="stage">المرحلة</button></div>`;
     const { slice: eventSlice, pagerHtml: eventPager } = paginate(entries, state.eventPage, 'eventPage');
     return `<div class="page-head"><div><h1>${esc(t('events'))} 🎯</h1><p class="page-subtitle">${active.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-event">${esc(t('newEvent'))}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(t('upcomingMetric'), String(active.filter((event) => event.date >= now).length))}${metric(t('thisMonth'), String(active.filter((event) => event.date.slice(0, 7) === now.slice(0, 7)).length))}${metric(t('lecturesMetric'), String(active.filter((event) => event.type !== 'activity').length))}${metric(t('activitiesMetric'), String(active.filter((event) => event.type !== 'lecture').length))}</section><form class="filter-bar card" data-form="event-filter"><div class="field"><label>${esc(t('search'))}</label><input name="query" value="${esc(filter.query)}" placeholder="${esc(t('schoolName'))}"></div><div class="field"><label>${esc(t('country'))}</label><input name="country" value="${esc(filter.country)}" placeholder="${esc(t('country'))}"></div><div class="field filter-short"><label>${esc(t('stage'))}</label><select name="stage"><option value="">${esc(t('all'))}</option>${option('elementary', t('elementary'), filter.stage)}${option('middle', t('middle'), filter.stage)}${option('high', t('high'), filter.stage)}${option('parents', t('parents'), filter.stage)}${option('women', t('women'), filter.stage)}</select></div><div class="field filter-short"><label>${esc(t('provider'))}</label><select name="provider"><option value="">${esc(t('all'))}</option>${option('national', providerLabel('national'), filter.provider)}${option('gefen', providerLabel('gefen'), filter.provider)}</select></div><button class="btn secondary" type="submit">${esc(t('filters'))}</button></form>${sortBar}<section class="list">${entries.length ? eventSlice.map(eventCard).join('') : empty('🗓️', t('noEvents'), `<button class="btn" data-action="open-event">${esc(t('newEvent'))}</button>`)}</section>${eventPager}`;
   }
@@ -598,7 +596,7 @@
     }).slice().sort((a, b) => state.paymentSort === 'oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
     const { slice: woSlice, pagerHtml: woPager } = paginate(results, state.workOrderPage || 0, 'workOrderPage');
     const title = ar ? 'הזמנות עבודה' : 'Work Orders';
-    const addLabel = ar ? '＋ הזמנת עבודה חדשה' : '＋ New Work Order';
+    const addLabel = 'הזמנה חדשה 💸';
     return `<div class="page-head"><div><h1>${esc(title)} 📋</h1><p class="page-subtitle">${ar ? 'إدارة הזמנות העבודה' : 'Manage work orders'}</p></div><div class="head-actions"><button class="btn" data-action="open-work-order">${esc(addLabel)}</button></div></div>
 <section class="metrics" style="margin-bottom:18px">${metric(ar ? 'الإجمالي المتفق' : 'Agreed', money(agreed))}${metric(ar ? 'المدفوع' : 'Paid', money(received))}${metric(ar ? 'غير مدفوع' : 'Unpaid', money(agreed - received))}${metric(ar ? 'العدد' : 'Count', String(orders.length))}</section>
 <form class="filter-bar card" data-form="work-order-filter">
@@ -618,7 +616,7 @@
       <div class="wo-info">
         <div class="activity-title">📋 ${esc(order.country || '—')} · ${esc(shortDate(order.date))}</div>
         <div class="activity-meta">${esc(ar ? 'מסמכים' : 'Folder')}: <span class="wo-folder">${esc(folderName)}</span> · ${esc(fileName)}</div>
-        <div class="activity-meta"><strong>${esc(money(order.amount))}</strong></div>
+        <div class="activity-meta"><strong>${esc(money(order.amount))}</strong>${order.provider ? ` · <span class="tag yellow">${esc(providerLabel(order.provider))}</span>` : ''}</div>
       </div>
       <div class="wo-actions">
         <span class="${order.paid ? 'tag green' : 'tag yellow'}">${esc(order.paid ? (ar ? 'مدفوع ✓' : 'Paid ✓') : (ar ? 'غير مدفوع ◷' : 'Unpaid ◷'))}</span>
@@ -635,7 +633,7 @@
   }
 
   function reportRow(event) {
-    return `<div class="payment-row"><div><div class="activity-title">${activityParts(event, false).title}</div><div class="activity-meta">${activityParts(event, false).meta}</div></div><span class="payment-date">${esc(shortDate(event.date))}</span><strong class="event-amount">${esc(money(event.amount))}</strong><span class="${event.paid ? 'tag green' : 'tag yellow'}">${esc(event.paid ? t('paid') : t('unpaid'))}</span><button class="btn compact ${event.paid ? 'secondary' : 'tone-yellow'}" data-action="payment-toggle" data-id="${event.id}">${esc(event.paid ? t('markUnpaid') : t('markPaid'))}</button></div>`;
+    return `<div class="payment-row"><div><div class="activity-title">${activityParts(event, false).title}</div><div class="activity-meta">${activityParts(event, false).meta}</div></div><span class="payment-date">${esc(shortDate(event.date))}</span></div>`;
   }
 
   /* ── ملفات التصاميم: every PDF/PNG downloaded from التصاميم is kept here, one folder each for קבלה / חשבון / הצעות ── */
@@ -670,7 +668,7 @@
       const openBtn = o.url ? `<a class="btn compact secondary" href="${esc(o.url)}" target="_blank" rel="noopener">${ar ? 'فتح الملف' : 'Open file'}</a>` : `<span class="document-status">${ar ? 'لا يوجد ملف' : 'No file'}</span>`;
       return `<div class="document-row"><div><div class="document-name">📋 ${esc(o.country || '—')} · ${esc(shortDate(o.date))}</div><div class="document-sub">${esc(money(o.amount))} · ${o.fileName || (ar ? 'لم يُرفع ملف' : 'No file uploaded')}</div></div>${paidTag}<div class="inline-actions">${openBtn}<button class="btn compact danger" data-action="confirm-delete" data-kind="workorder" data-id="${esc(o.id)}">×</button></div></div>`;
     }).join('');
-    return `<div class="page-head media-detail-head"><div><button class="back-link" data-action="close-workorder-folder">← ${esc(t('documents'))}</button><h1>הזמנות עבודה</h1><p class="page-subtitle">${orders.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-work-order">${ar ? '＋ הזמנה חדשה' : '＋ New order'}</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(ar ? 'الإجمالي' : 'Total', String(orders.length))}${metric(ar ? 'مدفوع' : 'Paid', String(orders.filter((o) => o.paid).length))}${metric(ar ? 'غير مدفوع' : 'Unpaid', String(orders.filter((o) => !o.paid).length))}</section><section class="card card-pad documents-list">${rows || empty('📋', ar ? 'לא קיימות הזמנות עבודה' : 'No work orders yet', '')}</section>`;
+    return `<div class="page-head media-detail-head"><div><button class="back-link" data-action="close-workorder-folder">← ${esc(t('documents'))}</button><h1>הזמנות עבודה</h1><p class="page-subtitle">${orders.length} ${esc(t('total'))}</p></div><div class="head-actions"><button class="btn" data-action="open-work-order">הזמנה חדשה 💸</button></div></div><section class="metrics" style="margin-bottom:18px">${metric(ar ? 'الإجمالي' : 'Total', String(orders.length))}${metric(ar ? 'مدفوع' : 'Paid', String(orders.filter((o) => o.paid).length))}${metric(ar ? 'غير مدفوع' : 'Unpaid', String(orders.filter((o) => !o.paid).length))}</section><section class="card card-pad documents-list">${rows || empty('📋', ar ? 'לא קיימות הזמנות עבודה' : 'No work orders yet', '')}</section>`;
   }
 
   function documentsPage() {
@@ -1033,6 +1031,7 @@
         <div class="field"><label>${ar ? 'التاريخ' : 'Date'}</label><input required name="date" type="date" value="${esc(order.date || today())}"></div>
         <div class="field"><label>${ar ? 'المبلغ المتفق عليه (₪)' : 'Agreed amount (₪)'}</label><input required name="amount" type="number" min="0" inputmode="decimal" value="${esc(order.amount || '')}"></div>
         <div class="field"><label>${ar ? 'حالة الدفع' : 'Payment status'}</label><select name="paidStatus">${option('unpaid', ar ? 'غير مدفوع' : 'Unpaid', order.paid ? 'paid' : 'unpaid')}${option('paid', ar ? 'مدفوع' : 'Paid', order.paid ? 'paid' : 'unpaid')}</select></div>
+        <div class="field"><label>${esc(t('provider'))}</label><select name="provider">${option('national', providerLabel('national'), order.provider || 'national')}${option('gefen', providerLabel('gefen'), order.provider || 'national')}</select></div>
         <div class="field full"><label>${ar ? 'رفع ملف הזמנת עבודה (اختياري)' : 'Upload work order file (optional)'}</label><input name="file" type="file"><small class="help">${ar ? 'يُحفظ تلقائياً داخل مجلد "הזמנות עבודה" باسم: البلد - التاريخ' : 'Saved automatically in folder "הזמנות עבודה" named: Country - Date'}</small></div>
       </div>
       <div class="modal-error" aria-live="polite"></div>
@@ -1291,7 +1290,7 @@
     if (type === 'routine') { const date = form.dataset.date; data.showerOverrides[date] = { ...(data.showerOverrides[date] || {}), time: value('time') }; commit(t('saved')); return; }
     if (type === 'first-shower') { if (value('firstShower')) { data.profile.firstShower = value('firstShower'); commit(t('saved')); } return; }
     if (type === 'event-filter') { state.eventFilter = { query: value('query'), country: value('country'), stage: value('stage'), paid: '', provider: value('provider') }; state.eventPage = 0; render(); return; }
-    if (type === 'school-filter') { state.schoolFilter = { query: value('query'), stage: value('stage'), paid: value('paid'), country: value('country') }; state.schoolPage = 0; render(); return; }
+    if (type === 'school-filter') { state.schoolFilter = { query: value('query'), stage: value('stage'), provider: value('provider'), country: value('country') }; state.schoolPage = 0; render(); return; }
     if (type === 'payment-filter') { state.paymentFilter = { query: value('query'), country: value('country'), state: value('state') }; state.paymentPage = 0; render(); return; }
     if (type === 'work-order-filter') { state.workOrderFilter = { country: value('country'), state: value('state') }; state.workOrderPage = 0; render(); return; }
     if (type === 'work-order') {
@@ -1301,7 +1300,7 @@
       if (!Array.isArray(data.workOrders)) data.workOrders = [];
       const existing = data.workOrders.find((o) => o.id === form.dataset.id);
       const isPaid = value('paidStatus') === 'paid';
-      const payload = { id: existing?.id || id('wo'), country, date, amount: Number(value('amount') || 0), paid: isPaid, paidAt: isPaid ? (existing?.paidAt || today()) : '', driveId: existing?.driveId || '', url: existing?.url || '', fileName: existing?.fileName || '' };
+      const payload = { id: existing?.id || id('wo'), country, date, amount: Number(value('amount') || 0), paid: isPaid, paidAt: isPaid ? (existing?.paidAt || today()) : '', provider: value('provider') || 'national', driveId: existing?.driveId || '', url: existing?.url || '', fileName: existing?.fileName || '' };
       if (existing) Object.assign(existing, payload); else data.workOrders.push(payload);
       const savedOrder = existing || payload;
       const file = $('input[name="file"]', form)?.files?.[0];
@@ -1840,16 +1839,22 @@
   /* per-tab overrides (matched by draft.variant) */
   const QUOTE_VARIANTS = {
     quoteElementary: {
+      hideActivityDetail: true,
+      hideClosing: true,
       gaps: { date_toName: 2, toName_salutation: 1, salutation_intro: 2, durationLabel_prices0: 4, prices0_activity: 4, activity_activityDetail: 0.5, activityDetail_closing: 2 },
       layers: { toName: { x: 8, w: 88 } },   /* wide box so the name stays on one line */
     },
-    /* חט״ב עם פעילות — all gap overrides */
+    /* חט״ב עם פעילות — hide activityDetail and closing, rename activity→פירוט on canvas */
     quoteSecondaryActivity: {
+      hideActivityDetail: true,
+      hideClosing: true,
       gaps: { date_toName: 4, toName_salutation: 1, salutation_intro: 2, intro_durationLabel: 2, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 1, activityDetail_closing: 2 },
     },
     /* תיכון עם פעילות — same gap overrides */
     quoteHighSchoolActivity: {
-      gaps: { date_toName: 4, toName_salutation: 1, salutation_intro: 2, intro_durationLabel: 2, durationLabel_prices0: 4, prices0_activity: 5, activity_activityDetail: 1, activityDetail_closing: 2 },
+      hideActivityDetail: true,
+      hideClosing: true,
+      gaps: { date_toName: 4, toName_salutation: 1, salutation_intro: 2, intro_durationLabel: 2, durationLabel_prices0: 4, prices0_activity: 5, activityDetail_closing: 2 },
     },
     /* כנס — no activity fields needed */
     quoteParents: {
@@ -1871,7 +1876,7 @@
     intro:             { label: 'פסקת הקדמה',   x:  8,  y: 0,    w: 88,  size: 15, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     durationLabel:     { label: 'משך הרצאה',    x: 55,  y: 0,    w: 41,  size: 16, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     'prices.0':        { label: 'מחיר 1',       x:  8,  y: 0,    w: 88,  size: 16, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
-    activity:          { label: 'פעילות',       x:  8,  y: 0,    w: 88,  size: 16, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
+    activity:          { label: 'פירוט',        x:  8,  y: 0,    w: 88,  size: 16, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     activityDetail:    { label: 'פירוט פעילות', x:  8,  y: 0,    w: 88,  size: 15, color: '#123463', weight: '400', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
     closing:           { label: 'שורת סיום',    x:  8,  y: 0,    w: 88,  size: 14, color: '#123463', weight: '700', align: 'right', family: 'Noto Sans Hebrew, Arial, sans-serif' },
   };
@@ -1921,12 +1926,16 @@
     pos['intro']         = pos['salutation']    + fieldHeightPx('salutation')   + G.salutation_intro;
     pos['durationLabel'] = pos['intro']         + fieldHeightPx('intro')        + G.intro_durationLabel;
     pos['prices.0']      = pos['durationLabel'] + fieldHeightPx('durationLabel')+ G.durationLabel_prices0;
+    const hideClosingPos = QUOTE_VARIANTS[d.variant]?.hideClosing;
     if (QUOTE_VARIANTS[d.variant]?.hideActivity) {
-      pos['closing']       = pos['prices.0']      + fieldHeightPx('prices.0')     + G.prices0_closing;
+      if (!hideClosingPos) pos['closing'] = pos['prices.0'] + fieldHeightPx('prices.0') + G.prices0_closing;
+    } else if (QUOTE_VARIANTS[d.variant]?.hideActivityDetail) {
+      pos['activity'] = pos['prices.0'] + fieldHeightPx('prices.0') + G.prices0_activity;
+      if (!hideClosingPos) pos['closing'] = pos['activity'] + fieldHeightPx('activity') + G.activityDetail_closing;
     } else {
-      pos['activity']      = pos['prices.0']      + fieldHeightPx('prices.0')     + G.prices0_activity;
-      pos['activityDetail']= pos['activity']      + fieldHeightPx('activity')     + G.activity_activityDetail;
-      pos['closing']       = pos['activityDetail']+ fieldHeightPx('activityDetail')+ G.activityDetail_closing;
+      pos['activity']       = pos['prices.0']      + fieldHeightPx('prices.0')      + G.prices0_activity;
+      pos['activityDetail'] = pos['activity']       + fieldHeightPx('activity')      + G.activity_activityDetail;
+      if (!hideClosingPos) pos['closing'] = pos['activityDetail'] + fieldHeightPx('activityDetail') + G.activityDetail_closing;
     }
     return pos;
   }
@@ -2099,6 +2108,9 @@
   }
 
   function quoteFields(d) {
+    const type = invType();
+    const cfg = QUOTE_TEMPLATES[type] || {};
+    const hideAct = cfg.hideActivity;
     return `
       <div class="inv-grid">
         <div class="field"><label>תאריך</label><input dir="ltr" type="date" data-qf="date" value="${esc(d.date)}"></div>
@@ -2108,9 +2120,16 @@
       <div class="field"><label>פסקת הקדמה</label><textarea dir="rtl" rows="4" data-qf="intro" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.intro || '')}</textarea></div>
       <div class="field"><label>משך הרצאה</label><input dir="rtl" data-qf="durationLabel" value="${esc(d.durationLabel || '')}"></div>
       <div style="margin-top:10px"><b style="font-size:14px">שורות מחיר:</b>${quotePriceRows(d)}</div>
-      <div class="field" style="margin-top:10px"><label>פעילות</label><textarea dir="rtl" rows="2" data-qf="activity" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.activity || '')}</textarea></div>
-      <div class="field"><label>פירוט פעילות</label><textarea dir="rtl" rows="3" data-qf="activityDetail" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.activityDetail || '')}</textarea></div>
-      <div class="field" style="margin-top:10px"><label>סגירה / הצעה מצורפת</label><textarea dir="rtl" rows="2" data-qf="closing" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.closing || '')}</textarea></div>
+      ${(() => {
+        const isChativaAct = type === 'quoteSecondaryActivity' || type === 'quoteHighSchoolActivity' || type === 'quoteElementary';
+        if (hideAct) {
+          return isChativaAct ? '' : `<div class="field" style="margin-top:10px"><label>סגירה / הצעה מצורפת</label><textarea dir="rtl" rows="2" data-qf="closing" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.closing || '')}</textarea></div>`;
+        }
+        const actLabel = isChativaAct ? 'פירוט' : 'פעילות';
+        const actDetailField = isChativaAct ? '' : `<div class="field"><label>פירוט פעילות</label><textarea dir="rtl" rows="3" data-qf="activityDetail" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.activityDetail || '')}</textarea></div>`;
+        const closingField = isChativaAct ? '' : `<div class="field" style="margin-top:10px"><label>סגירה / הצעה מצורפת</label><textarea dir="rtl" rows="2" data-qf="closing" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.closing || '')}</textarea></div>`;
+        return `<div class="field" style="margin-top:10px"><label>${actLabel}</label><textarea dir="rtl" rows="2" data-qf="activity" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px">${esc(d.activity || '')}</textarea></div>${actDetailField}${closingField}`;
+      })()}
       <div class="field"><label>מטרת ההרצאה (קבוע)</label><textarea dir="rtl" rows="4" data-qf="goal" style="width:100%;font-size:14px;border:1px solid #ccc;padding:4px;border-radius:4px;background:#f7f7f7" readonly>${esc(d.goal || '')}</textarea></div>
     `;
   }
@@ -2138,8 +2157,12 @@
   }
   function quoteLayerKeys(d) {
     const hideActivity = QUOTE_VARIANTS[d.variant]?.hideActivity;
+    const hideActivityDetail = QUOTE_VARIANTS[d.variant]?.hideActivityDetail;
+    const hideClosing = QUOTE_VARIANTS[d.variant]?.hideClosing;
     return Object.keys(QUOTE_LAYERS).filter((key) => {
       if (hideActivity && (key === 'activity' || key === 'activityDetail')) return false;
+      if (hideActivityDetail && key === 'activityDetail') return false;
+      if (hideClosing && key === 'closing') return false;
       const match = quotePricePath.exec(key);
       return !match || Boolean(d[match[1]]?.[Number(match[2])]);
     });
@@ -2372,6 +2395,8 @@
     const d = invLoad()[invType()];
     const G = { ...QUOTE_GAPS, ...(QUOTE_VARIANTS[d.variant]?.gaps || {}) };
     const hideActivity = QUOTE_VARIANTS[d.variant]?.hideActivity;
+    const hideActivityDetail = QUOTE_VARIANTS[d.variant]?.hideActivityDetail;
+    const hideClosingLayout = QUOTE_VARIANTS[d.variant]?.hideClosing;
     const gapBefore = {
       toName:          G.date_toName,
       salutation:      G.toName_salutation,
@@ -2380,7 +2405,7 @@
       'prices.0':      G.durationLabel_prices0,
       activity:        G.prices0_activity,
       activityDetail:  G.activity_activityDetail,
-      closing:         hideActivity ? G.prices0_closing : G.activityDetail_closing,
+      closing:         hideActivity ? G.prices0_closing : (hideActivityDetail ? G.activityDetail_closing : G.activityDetail_closing),
     };
     const pageH = QUOTE_CANVAS.height;
     const scale = pageH / stage.offsetHeight; /* canvas-px per screen-px */
