@@ -1474,6 +1474,44 @@
     updateStatus();
   }
 
+  /* ---------- Send only what changed ---------- */
+
+  /* Lists the differences between two versions. Each step of a path is a key, or { id } for a list item. */
+  function diff(before, after, path = [], ops = []) {
+    if (same(before, after)) return ops;
+    if (isList(before) && isList(after)) {
+      const old = new Map(before.map((item) => [item.id, item]));
+      const ids = new Set(after.map((item) => item.id));
+      const kept = (list, other) => JSON.stringify(list.filter((item) => other.has(item.id)).map((item) => item.id));
+      /* If existing items changed order (or ids repeat), send the whole list. */
+      if (old.size !== before.length || ids.size !== after.length || kept(before, ids) !== kept(after, old)) { ops.push({ op: 'set', path, value: after }); return ops; }
+      before.forEach((item) => { if (!ids.has(item.id)) ops.push({ op: 'remove', path, id: item.id }); });
+      after.forEach((item, index) => {
+        if (!old.has(item.id)) ops.push({ op: 'insert', path, index, value: item });
+        else diff(old.get(item.id), item, [...path, { id: item.id }], ops);
+      });
+    } else if (isRecord(before) && isRecord(after)) {
+      Object.keys(before).forEach((key) => { if (!(key in after)) ops.push({ op: 'delete', path: [...path, key] }); });
+      Object.keys(after).forEach((key) => diff(before[key], after[key], [...path, key], ops));
+    } else ops.push({ op: 'set', path, value: after });
+    return ops;
+  }
+
+  async function sendChanges(snapshot) {
+    if (!sync.noPatch && sync.base) {
+      const ops = diff(sync.base, snapshot);
+      try {
+        const result = await server('savePatch', JSON.stringify(ops), sync.revision);
+        if (result && typeof result.ok === 'boolean') return result;
+      } catch (failure) { console.warn('savePatch failed, sending everything', failure); }
+      /* The script does not support it (yet): use the full save until the page is reloaded. */
+      const full = await server('saveData', JSON.stringify(snapshot), sync.revision);
+      sync.noPatch = true;
+      return full;
+    }
+    return server('saveData', JSON.stringify(snapshot), sync.revision);
+  }
+
   async function push() {
     if (sync.saving || !sync.dirty) return;
     sync.saving = true; sync.dirty = false; updateStatus();
@@ -1481,7 +1519,7 @@
     const trash = sync.trash.splice(0);
     let next = 100;
     try {
-      const result = await server('saveData', JSON.stringify(snapshot), sync.revision);
+      const result = await sendChanges(snapshot);
       sync.failed = false; sync.revision = result.revision;
       if (result.ok) {
         sync.base = snapshot; sync.savedAt = result.savedAt;
